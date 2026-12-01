@@ -181,50 +181,72 @@ python gui.py              # Web GUI
 |-------------|---------|-------------|
 | SLLLM_MODEL | qwen2.5-coder | Model name |
 | SLLLM_BACKEND | auto | lmstudio/ollama/mock |
+| SLLM_API_KEY | (unset) | API key for the HTTP execution endpoints (see Authentication) |
 
 ## HTTP Surface
 
+### Authentication
+
+All execution endpoints share one API-key check (`auth.py`). The operator
+configures the key with the `SLLM_API_KEY` environment variable (the daemon
+also accepts `--api-key`, which overrides the environment). Clients send it
+as an `X-API-Key: <key>` header or an `Authorization: Bearer <key>` header;
+the comparison is constant-time. The repo's GUI pages ask for the key in the
+browser when an action needs it and send the header automatically.
+
+- Key configured, missing/wrong key presented: **401**, nothing executes.
+- No key configured: execution endpoints answer **503** ("authentication
+  not configured") and never execute — the check fails closed, it cannot
+  silently be off. Read-only informational endpoints may still run keyless,
+  so a server can be inspected locally without enabling execution.
+- Do not expose any of these servers beyond localhost without a key set:
+  with a key set they still only authenticate the caller; they add no TLS.
+
 ### Daemon (`daemon.py`, FastAPI app; default port 8080)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | Service index |
-| `/health` | GET | Health check |
-| `/models` | GET | List available models |
-| `/v1/chat/completions` | POST | OpenAI-style chat completions |
-| `/v1/completions` | POST | OpenAI-style completions |
-| `/execute` | POST | Execute a task |
-| `/mcp/tools/list` | GET | List MCP tools exposed by the daemon |
-| `/mcp/tools/call` | POST | Call an MCP tool |
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/` | GET | Open | Service index |
+| `/health` | GET | Open | Health check |
+| `/models` | GET | API key required when one is configured | List available models |
+| `/v1/chat/completions` | POST | API key required (503 when none configured) | OpenAI-style chat completions |
+| `/v1/completions` | POST | API key required (503 when none configured) | OpenAI-style completions |
+| `/execute` | POST | API key required (503 when none configured) | Execute a task |
+| `/mcp/tools/list` | GET | API key required when one is configured | List MCP tools exposed by the daemon |
+| `/mcp/tools/call` | POST | API key required (503 when none configured) | Call an MCP tool |
 
-When an API key is configured (`--api-key`), it is enforced on all non-public routes. If FastAPI is unavailable, a fallback HTTP server serves only `/health` (GET) and `/execute` (POST, basic-mode stub response).
+If FastAPI is unavailable, a fallback HTTP server serves only `/health` (GET) and `/execute` (POST, basic-mode stub response); its `/execute` passes the same API-key check first.
 
 ### Production GUI (`gui_prod.py`, Flask)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | GUI home page |
-| `/api/models` | GET | List models |
-| `/api/system` | GET | System information |
-| `/api/set_engine` | GET | Switch the active engine |
-| `/api/chat` | POST | Chat with the LLM |
-| `/api/code` | POST | Generate code |
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/` | GET | Open | GUI home page |
+| `/api/models` | GET | Open | List models |
+| `/api/system` | GET | API key required (503 when none configured) | System information (platform, CPU cores, RAM, provider, model) |
+| `/api/set_engine` | GET | API key required (503 when none configured) | Switch the active engine |
+| `/api/chat` | POST | API key required (503 when none configured) | Chat with the LLM |
+| `/api/code` | POST | API key required (503 when none configured) | Generate code |
+
+`/api/system` requires the key because it exposes system details, not just liveness.
 
 ### Flask GUI (`gui_flask.py`)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | GUI home page |
-| `/status` | GET | Runner provider and model status |
-| `/execute` | GET | Run the task given in the `task` query argument |
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/` | GET | Open | GUI home page |
+| `/status` | GET | Open | Runner provider and model status |
+| `/execute` | GET | API key required (503 when none configured) | Run the task given in the `task` query argument |
 
 ### Simple GUI (`gui.py`)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | GUI home page |
-| `/execute` | GET | Echo the submitted task with CLI guidance |
-| `/files` | GET | List the files of a folder under the project directory |
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/` | GET | Open | GUI home page |
+| `/execute` | GET | API key required (503 when none configured) | Echo the submitted task with CLI guidance |
+| `/files` | GET | API key required (503 when none configured) | List the files of a folder under the project directory |
+
+`/files` requires the key because it discloses project directory listings.
 
 ## MCP Gateway Tools (`mcp_gateway.py`)
 

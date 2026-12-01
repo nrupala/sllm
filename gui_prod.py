@@ -7,7 +7,25 @@ import platform
 
 from flask import Flask, jsonify, render_template_string, request
 
+from auth import check_auth
+
 app = Flask(__name__)
+
+# Endpoints behind the shared API-key check (auth.py): the execution
+# endpoints (/api/chat, /api/code, /api/set_engine) plus /api/system,
+# which exposes system details (platform, CPU cores, RAM, provider,
+# model) and is therefore treated as sensitive, not informational.
+PROTECTED_PATHS = {"/api/chat", "/api/code", "/api/set_engine", "/api/system"}
+
+
+@app.before_request
+def require_execution_auth():
+    """Reject protected requests that fail the shared API-key check: 401 for a missing/wrong key, 503 when no key is configured (fail closed)."""
+    if request.path in PROTECTED_PATHS:
+        status, message = check_auth(request.headers)
+        if status != 200:
+            return jsonify({"error": message}), status
+    return None
 
 HTML = """
 <!DOCTYPE html>
@@ -206,6 +224,25 @@ HTML = """
     <script>
         let currentTab = 'chat';
         let messageHistory = [];
+
+        // Protected endpoints need the API key the operator configured on
+        // the server (SLLM_API_KEY). Ask once, keep it for this browser
+        // session only, and send it as the X-API-Key header.
+        async function authFetch(url, opts) {
+            const send = () => {
+                const o = Object.assign({}, opts || {});
+                o.headers = Object.assign({}, (opts && opts.headers) || {});
+                const k = sessionStorage.getItem('sllmApiKey');
+                if (k) o.headers['X-API-Key'] = k;
+                return fetch(url, o);
+            };
+            let r = await send();
+            if (r.status === 401 || r.status === 503) {
+                const k = prompt('This action needs the SLLM API key (SLLM_API_KEY on the server):');
+                if (k) { sessionStorage.setItem('sllmApiKey', k); r = await send(); }
+            }
+            return r;
+        }
         
         // Initialize
         window.onload = function() {
@@ -246,7 +283,7 @@ HTML = """
         }
         
         function loadSystemInfo() {
-            fetch('/api/system')
+            authFetch('/api/system')
                 .then(r => r.json())
                 .then(data => {
                     document.getElementById('cpuCount').textContent = data.cpu_cores;
@@ -263,7 +300,7 @@ HTML = """
         
         function changeEngine() {
             const engine = document.getElementById('engineSelect').value;
-            fetch('/api/set_engine?engine=' + engine)
+            authFetch('/api/set_engine?engine=' + engine)
                 .then(r => r.json())
                 .then(data => {
                     loadModels();
@@ -281,7 +318,7 @@ HTML = """
         }
         
         function getSystemInfo() {
-            fetch('/api/system')
+            authFetch('/api/system')
                 .then(r => r.json())
                 .then(data => {
                     document.getElementById('response').textContent = JSON.stringify(data, null, 2);
@@ -296,7 +333,7 @@ HTML = """
             
             document.getElementById('response').textContent = 'Processing...';
             
-            fetch('/api/chat', {
+            authFetch('/api/chat', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
@@ -320,7 +357,7 @@ HTML = """
             
             document.getElementById('codeOutput').textContent = 'Generating...';
             
-            fetch('/api/code', {
+            authFetch('/api/code', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({

@@ -4,7 +4,19 @@ SL-LLM GUI with Flask
 
 from flask import Flask, render_template_string, request
 
+from auth import check_auth
+
 app = Flask(__name__)
+
+
+@app.before_request
+def require_execution_auth():
+    """Reject /execute requests that fail the shared API-key check (auth.py): 401 for a missing/wrong key, 503 when no key is configured (fail closed). The /status route only reports the runner's provider and model, so it stays open."""
+    if request.path == "/execute":
+        status, message = check_auth(request.headers)
+        if status != 200:
+            return message, status
+    return None
 
 HTML = """
 <!DOCTYPE html>
@@ -44,7 +56,20 @@ HTML = """
             const q = document.getElementById('query').value;
             if (!q.trim()) return;
             document.getElementById('output').innerText = 'Processing...';
-            fetch('/execute?task=' + encodeURIComponent(q))
+            // /execute needs the API key configured on the server
+            // (SLLM_API_KEY); ask once and keep it for this session.
+            const send = () => {
+                const k = sessionStorage.getItem('sllmApiKey');
+                return fetch('/execute?task=' + encodeURIComponent(q), {headers: k ? {'X-API-Key': k} : {}});
+            };
+            send()
+                .then(r => {
+                    if (r.status === 401 || r.status === 503) {
+                        const k = prompt('This action needs the SLLM API key (SLLM_API_KEY on the server):');
+                        if (k) { sessionStorage.setItem('sllmApiKey', k); return send(); }
+                    }
+                    return r;
+                })
                 .then(r => r.text())
                 .then(t => document.getElementById('output').innerText = t)
                 .catch(e => document.getElementById('output').innerText = 'Error: ' + e);

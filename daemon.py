@@ -21,12 +21,17 @@ MCP-Style:
     POST /mcp/tools/call      - Call a tool
     POST /mcp/resources       - Access knowledge graph
 
+Authentication:
+    Execution endpoints require the API key configured via --api-key or
+    the SLLM_API_KEY environment variable (header "X-API-Key" or
+    "Authorization: Bearer <key>"). With no key configured they fail
+    closed (503) and never execute. See auth.py and docs/api.md.
+
 WebSocket:
     WS /ws                   - Interactive session
 """
 
 import argparse
-import hmac
 import json
 import logging
 import sys
@@ -42,7 +47,13 @@ logging.basicConfig(
 )
 logger = logging.getLogger("sllm-daemon")
 
-# Try to import HTTP server libraries
+# Try to import HTTP server libraries. The fallback handler classes are
+# defined unconditionally below, so the http.server names are imported
+# unconditionally too (importing them only in the ImportError branch made
+# this module unimportable whenever FastAPI WAS available).
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import ThreadingMixIn
+
 try:
     import uvicorn
     from fastapi import FastAPI
@@ -50,11 +61,10 @@ try:
 except ImportError:
     logger.warning("fastapi/uvicorn not available - using basic HTTP server")
     FASTAPI_AVAILABLE = False
-    from http.server import BaseHTTPRequestHandler, HTTPServer
-    from socketserver import ThreadingMixIn
 
 # Import SL-LLM core
 sys.path.insert(0, str(Path(__file__).parent.parent))
+from auth import NOT_CONFIGURED_MESSAGE, check_auth, get_api_key
 from core.client import GPU_INFO, get_client
 from knowledge_graph_manager import FluidKnowledgeGraph, get_enhanced_context
 from tools.builtin import execute_tool, get_default_tools
@@ -82,7 +92,11 @@ class DaemonConfig:
         "http://localhost",
         "http://127.0.0.1",
     ])
-    api_key: str | None = None  # When set, enforced on all non-public routes
+    # API key for the execution surface. Resolved from --api-key or the
+    # SLLM_API_KEY environment variable (see auth.py). When set, enforced
+    # on all non-public routes; when unset, execution routes fail closed
+    # (503) instead of running unauthenticated.
+    api_key: str | None = None
     max_concurrent: int = 4
     timeout: int = 300
     
@@ -319,30 +333,38 @@ class SLLMDaemon:
                 allow_headers=["Content-Type", "Authorization", "X-API-Key"],
             )
 
-        # API-key enforcement. When an api_key is configured it is checked
-        # on every route except the public liveness/info routes (/, /health)
-        # and CORS preflight (which carries no credentials by design).
-        # Accepts "Authorization: Bearer <key>" or "X-API-Key: <key>".
-        # When no key is configured the daemon keeps its previous open
-        # behaviour — set --api-key before exposing it beyond localhost.
-        if self.config.api_key:
-            from fastapi.responses import JSONResponse
+        # API-key enforcement (shared helper: auth.py). Public liveness/info
+        # routes (/, /health) and CORS preflight (which carries no
+        # credentials by design) stay open. When a key is configured it is
+        # checked on every other route, accepting "Authorization: Bearer
+        # <key>" or "X-API-Key: <key>". When NO key is configured the
+        # daemon fails closed: execution routes answer 503 and never run,
+        # while read-only informational routes (/models, /mcp/tools/list)
+        # stay open so the surface can run keyless for local inspection.
+        from fastapi.responses import JSONResponse
 
-            @app.middleware("http")
-            async def require_api_key(request: Request, call_next):
-                if request.method == "OPTIONS" or request.url.path in ("/", "/health"):
-                    return await call_next(request)
-                provided = request.headers.get("x-api-key", "")
-                auth = request.headers.get("authorization", "")
-                if not provided and auth.startswith("Bearer "):
-                    provided = auth[len("Bearer "):].strip()
-                if not provided or not hmac.compare_digest(provided, self.config.api_key):
-                    return JSONResponse(
-                        {"detail": "A valid API key is required."},
-                        status_code=401,
-                    )
+        execution_paths = {
+            "/v1/chat/completions", "/v1/completions", "/execute",
+            "/mcp/tools/call",
+        }
+
+        @app.middleware("http")
+        async def require_api_key(request: Request, call_next):
+            """Enforce the configured API key on non-public routes; fail closed (503) on execution routes when no key is configured."""
+            if request.method == "OPTIONS" or request.url.path in ("/", "/health"):
                 return await call_next(request)
-        
+            if self.config.api_key:
+                status, message = check_auth(request.headers, self.config.api_key)
+                if status != 200:
+                    return JSONResponse({"detail": message}, status_code=status)
+                return await call_next(request)
+            if request.url.path in execution_paths:
+                return JSONResponse(
+                    {"detail": NOT_CONFIGURED_MESSAGE},
+                    status_code=503,
+                )
+            return await call_next(request)
+
         @app.get("/health")
         async def health():
             """Health check"""
@@ -496,11 +518,18 @@ class BasicHandler(BaseHTTPRequestHandler):
             self.end_headers()
     
     def do_POST(self):
-        """Handle POST requests in the fallback HTTP server: /execute returns a basic-mode notice (full features need FastAPI); invalid JSON gets a 500."""
+        """Handle POST requests in the fallback HTTP server: /execute first passes the shared API-key check (401 wrong/missing key, 503 when no key is configured) and only then returns a basic-mode notice (full features need FastAPI); invalid JSON gets a 500."""
         content_length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(content_length) if content_length else b"{}"
-        
+
         if self.path == "/execute":
+            status, message = check_auth(self.headers)
+            if status != 200:
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"detail": message}).encode())
+                return
             try:
                 json.loads(body)
                 result = {"status": "ok", "output": "Basic server - use FastAPI for full features"}
@@ -531,8 +560,8 @@ def main():
                      choices=["auto", "lmstudio", "ollama", "llama.cpp", "mock"],
                      help="LLM backend preference")
     parser.add_argument("--model", default="local", help="Model name")
-    parser.add_argument("--api-key", help="API key (enforced on all non-public routes when set)")
-    parser.add_argument("--cors", action="bool", default=True, help="Enable CORS")
+    parser.add_argument("--api-key", help="API key enforced on all non-public routes (default: the SLLM_API_KEY environment variable). Without any key, execution routes fail closed with 503.")
+    parser.add_argument("--cors", action=argparse.BooleanOptionalAction, default=True, help="Enable CORS")
     parser.add_argument("--cors-origins", default=None,
                         help="Comma-separated browser origins allowed by CORS "
                              "(default: localhost only). Widening this lets "
@@ -545,7 +574,7 @@ def main():
         port=args.port,
         prefer=args.prefer,
         model=args.model,
-        api_key=args.api_key,
+        api_key=get_api_key(args.api_key),
         cors_enabled=args.cors,
         **(
             {"cors_origins": [o.strip() for o in args.cors_origins.split(",") if o.strip()]}

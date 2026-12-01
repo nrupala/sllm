@@ -7,6 +7,8 @@ import os
 import socketserver
 import webbrowser
 
+from auth import check_auth
+
 HTML = """<!DOCTYPE html>
 <html>
 <head>
@@ -60,16 +62,32 @@ HTML = """<!DOCTYPE html>
             <b>Tools:</b> 6 available
         `;
 
+        function authFetch(url) {
+            // /execute and /files need the API key configured on the
+            // server (SLLM_API_KEY); ask once, keep it for this session.
+            const send = () => {
+                const k = sessionStorage.getItem('sllmApiKey');
+                return fetch(url, {headers: k ? {'X-API-Key': k} : {}});
+            };
+            return send().then(r => {
+                if (r.status === 401 || r.status === 503) {
+                    const k = prompt('This action needs the SLLM API key (SLLM_API_KEY on the server):');
+                    if (k) { sessionStorage.setItem('sllmApiKey', k); return send(); }
+                }
+                return r;
+            });
+        }
+
         function runQuery() {
             const q = document.getElementById('query').value;
             document.getElementById('output').innerText = 'Processing...';
-            fetch('/execute?task=' + encodeURIComponent(q))
+            authFetch('/execute?task=' + encodeURIComponent(q))
                 .then(r => r.text())
                 .then(t => document.getElementById('output').innerText = t);
         }
 
         function showFiles(folder) {
-            fetch('/files?folder=' + folder)
+            authFetch('/files?folder=' + folder)
                 .then(r => r.text())
                 .then(t => document.getElementById('output').innerText = t);
         }
@@ -79,9 +97,22 @@ HTML = """<!DOCTYPE html>
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def _require_auth(self):
+        """Run the shared API-key check (auth.py) for this request: return True when it passes; otherwise send the rejection (401 missing/wrong key, 503 no key configured) and return False."""
+        status, message = check_auth(self.headers)
+        if status == 200:
+            return True
+        self.send_response(status)
+        self.send_header('Content-type', 'text/plain')
+        self.end_headers()
+        self.wfile.write(message.encode())
+        return False
+
     def do_GET(self):
-        """Handle GUI GET requests: /execute echoes the submitted task with CLI guidance, /files lists a project folder, / serves the HTML page, and other paths fall back to static file serving."""
+        """Handle GUI GET requests: /execute (behind the API-key check) echoes the submitted task with CLI guidance, /files (also behind the check — it discloses project directory listings) lists a project folder, / serves the HTML page, and other paths fall back to static file serving."""
         if self.path.startswith('/execute'):
+            if not self._require_auth():
+                return
             import urllib.parse
             task = urllib.parse.parse_qs(self.path[9:]).get('task', [''])[0]
             result = f"Query submitted: {task}\n\nThis GUI is for display. Use CLI: python run.py"
@@ -90,6 +121,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(result.encode())
         elif self.path.startswith('/files'):
+            if not self._require_auth():
+                return
             import urllib.parse
             folder = urllib.parse.parse_qs(self.path[7:]).get('folder', [''])[0]
             import pathlib

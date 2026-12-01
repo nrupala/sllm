@@ -100,6 +100,7 @@ python run_local.py --prefer=mock        # Mock backend
 ### Environment Variables
 - `LMSTUDIO_URL` - LM Studio API URL
 - `OLLAMA_URL` - Ollama API URL
+- `SLLM_API_KEY` - API key for the HTTP servers' execution endpoints (see the authentication note under REST Endpoints)
 
 ---
 
@@ -152,14 +153,22 @@ print(result['success'])
 ```
 
 ### REST Endpoints
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/chat` | POST | Chat with LLM |
-| `/api/code` | POST | Generate code |
-| `/api/models` | GET | List models |
-| `/api/system` | GET | System status |
-| `/mcp/tools/list` | GET | MCP tools list |
-| `/mcp/tools/call` | POST | Execute MCP tool |
+
+Execution endpoints require authentication. Set the `SLLM_API_KEY`
+environment variable on the server (the daemon also accepts `--api-key`)
+and send the key as an `X-API-Key` header or an `Authorization: Bearer
+<key>` header. When no key is configured, execution endpoints refuse to
+run (HTTP 503) — they are never available unauthenticated. The GUI pages
+ask for the key in the browser when an action needs it.
+
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/api/chat` | POST | API key required | Chat with LLM |
+| `/api/code` | POST | API key required | Generate code |
+| `/api/models` | GET | Open | List models |
+| `/api/system` | GET | API key required | System status |
+| `/mcp/tools/list` | GET | API key required when one is configured | MCP tools list |
+| `/mcp/tools/call` | POST | API key required | Execute MCP tool |
 
 ---
 
