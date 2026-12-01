@@ -36,15 +36,18 @@ class Agent:
     state: dict = field(default_factory=dict)
     
     def can_handle(self, task_type: str) -> bool:
+        """Return True if this agent's capability list includes the given task type."""
         return task_type in self.capabilities
     
     def remember(self, item: dict):
+        """Append an item to this agent's memory, stamped with the current UTC time."""
         self.memory.append({
             "timestamp": datetime.now(UTC).isoformat(),
             "data": item
         })
     
     def recall(self, limit: int = 10) -> list[dict]:
+        """Return the most recent memory items, up to limit (default 10)."""
         return self.memory[-limit:]
 
 
@@ -62,10 +65,12 @@ class AgentMessageBus:
     """Message passing system for inter-agent communication"""
     
     def __init__(self):
+        """Create an empty message bus with no messages and no channel subscribers."""
         self.messages: list[Message] = []
         self.subscribers: dict[str, list[str]] = defaultdict(list)
     
     def send(self, sender_id: str, receiver_id: str, content: str, metadata: dict | None = None) -> Message:
+        """Create a message from sender to receiver, store it on the bus, and return it."""
         msg = Message(
             id=str(uuid.uuid4()),
             sender_id=sender_id,
@@ -77,12 +82,15 @@ class AgentMessageBus:
         return msg
     
     def broadcast(self, sender_id: str, content: str) -> list[Message]:
+        """Broadcast a message from the sender to all agents (receiver id 'all') and return it in a one-item list."""
         return [self.send(sender_id, "all", content)]
     
     def get_messages_for(self, agent_id: str) -> list[Message]:
+        """Return all stored messages addressed to the given agent or broadcast to 'all'."""
         return [m for m in self.messages if m.receiver_id == agent_id or m.receiver_id == "all"]
     
     def subscribe(self, agent_id: str, channel: str):
+        """Subscribe an agent to a channel so it is recorded in the bus's subscriber map."""
         self.subscribers[channel].append(agent_id)
 
 
@@ -90,6 +98,7 @@ class AgentTeam:
     """Team of specialized agents working together"""
     
     def __init__(self, name: str):
+        """Create a named agent team with a fresh UUID, no agents, its own message bus, and an empty task history."""
         self.id = str(uuid.uuid4())
         self.name = name
         self.agents: dict[str, Agent] = {}
@@ -97,6 +106,7 @@ class AgentTeam:
         self.task_history: list[dict] = []
     
     def create_agent(self, name: str, role: AgentRole, capabilities: list[str]) -> Agent:
+        """Create an agent with the given name, role, and capabilities, add it to the team, and return it."""
         agent = Agent(
             id=str(uuid.uuid4()),
             name=name,
@@ -169,6 +179,7 @@ class AgentTeam:
         return subtasks
     
     def _get_agent_by_role(self, role: AgentRole) -> Agent | None:
+        """Return the first team agent with the given role, or None if no agent has that role."""
         for agent in self.agents.values():
             if agent.role == role:
                 return agent
@@ -216,6 +227,7 @@ class AgentTeam:
         return final_result
     
     def get_team_status(self) -> dict:
+        """Return a status summary of the team: agent names, roles, capabilities and memory sizes, plus message and completed-task counts."""
         return {
             "team_name": self.name,
             "agent_count": len(self.agents),
@@ -281,6 +293,7 @@ _self_improvement_team = None
 
 
 def get_coding_team() -> AgentTeam:
+    """Return the shared coding team singleton, building it with the factory on first use."""
     global _coding_team
     if _coding_team is None:
         _coding_team = AgentTeamFactory.create_coding_team()
@@ -288,6 +301,7 @@ def get_coding_team() -> AgentTeam:
 
 
 def get_analysis_team() -> AgentTeam:
+    """Return the shared analysis team singleton, building it with the factory on first use."""
     global _analysis_team
     if _analysis_team is None:
         _analysis_team = AgentTeamFactory.create_analysis_team()
@@ -295,6 +309,7 @@ def get_analysis_team() -> AgentTeam:
 
 
 def get_self_improvement_team() -> AgentTeam:
+    """Return the shared self-improvement team singleton, building it with the factory on first use."""
     global _self_improvement_team
     if _self_improvement_team is None:
         _self_improvement_team = AgentTeamFactory.create_self_improvement_team()

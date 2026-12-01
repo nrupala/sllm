@@ -92,6 +92,7 @@ def check_dependencies():
 
 
 def main():
+    """Run the four pre-flight checks (Python, dependencies, GPU, LLM server) and print whether the machine is ready to run SL-LLM."""
     print("="*60)
     print("SL-LLM Pre-Flight Check")
     print("="*60)

@@ -12,6 +12,7 @@ class SkillsImporter:
     """Import and integrate skills from external sources"""
     
     def __init__(self):
+        """Create the skills importer and load all available skills into its registry."""
         self.skills = {}
         self._load_all_skills()
     
@@ -94,6 +95,7 @@ class SkillsImporter:
 _importer = None
 
 def get_skills_importer() -> SkillsImporter:
+    """Return the module-level skills importer singleton, creating it on first use."""
     global _importer
     if _importer is None:
         _importer = SkillsImporter()

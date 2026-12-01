@@ -44,6 +44,7 @@ class LLMEngine:
     
     @property
     def is_available(self) -> bool:
+        """Return True when this linked LLM's status is 'running'."""
         return self.status == "running"
 
 

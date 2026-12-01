@@ -23,6 +23,7 @@ class ServiceRegistry:
     """Registry of all AutoCoder ecosystem services."""
     
     def __init__(self):
+        """Create a service registry and register the default services."""
         self.services: dict[str, ServiceConfig] = {}
         self._register_default_services()
     
@@ -81,6 +82,7 @@ class CodeOrchestrator:
     """Orchestrates code generation across services."""
     
     def __init__(self):
+        """Create an integration orchestrator backed by a fresh service registry."""
         self.registry = ServiceRegistry()
     
     def generate_code(self, prompt: str, verify: bool = False) -> dict[str, Any]:
@@ -114,10 +116,13 @@ orchestrator = CodeOrchestrator()
 
 
 def get_service(name: str) -> ServiceConfig | None:
+    """Return the registered configuration for the named service, or None if unknown."""
     return registry.get(name)
 
 def list_all_services() -> dict[str, ServiceConfig]:
+    """Return all registered services as a name-to-configuration dict."""
     return registry.list_services()
 
 def generate_code(prompt: str, verify: bool = False) -> dict[str, Any]:
+    """Generate code through the integration orchestrator for a prompt, optionally with verification, and return its result dict."""
     return orchestrator.generate_code(prompt, verify)

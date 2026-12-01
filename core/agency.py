@@ -59,6 +59,7 @@ class Agency:
     """Autonomous agency system with reasoning trace"""
     
     def __init__(self, name: str = "SL-LLM"):
+        """Create an agency with a fresh UUID, empty decision history and goals, all five ethical constraints enabled, and no values set."""
         self.id = str(uuid.uuid4())
         self.name = name
         self.decision_history: list[Decision] = []
@@ -273,6 +274,7 @@ class Agency:
 _agency = None
 
 def get_agency() -> Agency:
+    """Return the module-level Agency singleton, creating it on first use."""
     global _agency
     if _agency is None:
         _agency = Agency()

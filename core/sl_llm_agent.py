@@ -34,15 +34,18 @@ class ContextManager:
     MAX_CONTEXT = 20
 
     def __init__(self, max_context: int | None = None):
+        """Create a context manager holding sessions in memory, capping each session's context window at max_context messages (or the class default)."""
         self.max_context = max_context or self.MAX_CONTEXT
         self.sessions: dict[str, Session] = {}
 
     def get_or_create_session(self, session_id: str) -> Session:
+        """Return the session with the given id, creating it first if it does not exist."""
         if session_id not in self.sessions:
             self.sessions[session_id] = Session(session_id=session_id)
         return self.sessions[session_id]
 
     def add_message(self, session_id: str, role: str, content: str, metadata: dict | None = None):
+        """Append a message to a session (created on demand), update its counters and last-activity time, and trim the context window to the most recent max_context messages."""
         session = self.get_or_create_session(session_id)
         msg = ConversationMessage(role=role, content=content, metadata=metadata or {})
         session.context_window.append(msg)
@@ -53,6 +56,7 @@ class ContextManager:
             session.context_window = session.context_window[-self.max_context:]
 
     def get_conversation_history(self, session_id: str, max_turns: int | None = None) -> str:
+        """Return a session's conversation as 'ROLE: content' lines (content cut at 500 chars), optionally limited to the last max_turns messages; empty string for unknown sessions."""
         session = self.sessions.get(session_id)
         if not session:
             return ""
@@ -65,16 +69,19 @@ class ContextManager:
         return "\n".join(lines)
 
     def get_recent_messages(self, session_id: str, n: int = 5) -> list[ConversationMessage]:
+        """Return a session's most recent n messages, or an empty list for unknown sessions."""
         session = self.sessions.get(session_id)
         if not session:
             return []
         return session.context_window[-n:]
 
     def clear_session(self, session_id: str):
+        """Delete the session with the given id if it exists."""
         if session_id in self.sessions:
             del self.sessions[session_id]
 
     def list_sessions(self) -> list[str]:
+        """Return the ids of all sessions held by the context manager."""
         return list(self.sessions.keys())
 
 
@@ -85,16 +92,19 @@ class SafetyEnforcer:
     ]
 
     def __init__(self):
+        """Create the safety enforcer with its blocked-content patterns compiled case-insensitively."""
         import re
         self.blocked_patterns = [re.compile(p, re.IGNORECASE) for p in self.BLOCKED_PATTERNS]
 
     def check_input(self, user_input: str) -> tuple[bool, str]:
+        """Check user input against the blocked patterns, returning (False, reason) on a match and (True, '') when the input passes."""
         for pattern in self.blocked_patterns:
             if pattern.search(user_input):
                 return False, "Input blocked: potentially harmful content detected"
         return True, ""
 
     def sanitize_output(self, output: str) -> str:
+        """Remove dangerous substrings (script tags, javascript: URLs, inline event handlers) from model output."""
         dangerous = ["<script>", "javascript:", "onerror=", "onclick="]
         sanitized = output
         for d in dangerous:
@@ -106,9 +116,11 @@ class TruncationHandler:
     MAX_OUTPUT_LENGTH = 8000
 
     def __init__(self, max_length: int | None = None):
+        """Create a truncation handler capping output at max_length (or the class default)."""
         self.max_length = max_length or self.MAX_OUTPUT_LENGTH
 
     def check_and_truncate(self, output: str) -> tuple[str, bool]:
+        """Return the output unchanged with a False flag when within the length cap; otherwise return it cut to the cap with a True truncated flag."""
         if len(output) <= self.max_length:
             return output, False
 
@@ -116,12 +128,14 @@ class TruncationHandler:
         return truncated, True
 
     def get_continuation_prompt(self) -> str:
+        """Return the note appended to truncated output inviting a follow-up to continue."""
         return "\n\n[Response truncated. Ask a follow-up to continue the thought.]"
 
 
 class ZeroCheckValidator:
     @staticmethod
     def validate_division(numerator: Any, denominator: Any) -> bool:
+        """Validate a division: return True when the denominator is non-zero, False on any comparison error."""
         try:
             return denominator != 0
         except Exception:  # noqa: BLE001
@@ -129,10 +143,12 @@ class ZeroCheckValidator:
 
     @staticmethod
     def validate_array_access(arr: list, index: int) -> bool:
+        """Validate an array access: return True when index is within the list bounds."""
         return 0 <= index < len(arr)
 
     @staticmethod
     def validate_file_path(path: str) -> bool:
+        """Validate a file path: accept relative paths, and absolute paths only when they sit under the current working directory."""
         try:
             p = Path(path)
             return not p.is_absolute() or str(path).startswith(str(Path.cwd()))
@@ -149,6 +165,7 @@ class SLLLMAgent:
         engine: str = "lmstudio",
         system_prompt: str | None = None
     ):
+        """Create the SL-LLM agent with its prompt, context, safety, truncation, and zero-check components, an engine client (LM Studio by default), and a connection check; an optional system prompt overrides the default."""
         self.model = model
         self.engine = engine
         self.prompt_manager = PromptManager()
@@ -164,6 +181,7 @@ class SLLLMAgent:
         self._verify_connection()
 
     def _init_client(self):
+        """Build the engine client: a local runner for LM Studio (and as fallback), or the Ollama client configured with the agent's model."""
         if self.engine == "lmstudio":
             return LocalRunner(base_url="http://localhost:1234/v1")
         elif self.engine == "ollama":
@@ -175,6 +193,7 @@ class SLLLMAgent:
             return LocalRunner(base_url="http://localhost:1234/v1")
 
     def _verify_connection(self):
+        """Verify the engine connection by listing available models when the client supports it, logging the outcome without raising."""
         try:
             if hasattr(self.client, 'models'):
                 models = self.client.models()
@@ -193,6 +212,7 @@ class SLLLMAgent:
         max_tokens: int = 2048,
         **kwargs
     ) -> dict[str, Any]:
+        """Generate a response for user input: block unsafe input, build the prompt from conversation history (or a task template), call the engine, truncate overlong output, record the exchange in the session, and return a result dict."""
         session_id = session_id or self.DEFAULT_SESSION
 
         safe, reason = self.safety_enforcer.check_input(user_input)
@@ -245,12 +265,14 @@ class SLLLMAgent:
             }
 
     def chat(self, messages: list[dict], session_id: str | None = None, **kwargs) -> dict:
+        """Chat entry point: take the last message's content and run it through generate for the session."""
         session_id = session_id or self.DEFAULT_SESSION
         last_msg = messages[-1].get("content", "") if messages else ""
 
         return self.generate(last_msg, session_id=session_id, **kwargs)
 
     def get_session_info(self, session_id: str | None = None) -> dict:
+        """Return session information (existence, message count, creation and last-activity times) for the given or default session."""
         session_id = session_id or self.DEFAULT_SESSION
         session = self.context_manager.sessions.get(session_id)
         if not session:
@@ -264,10 +286,12 @@ class SLLLMAgent:
         }
 
     def clear_session(self, session_id: str | None = None):
+        """Clear the given or default session from the context manager."""
         session_id = session_id or self.DEFAULT_SESSION
         self.context_manager.clear_session(session_id)
 
     def list_sessions(self) -> list[str]:
+        """Return the ids of all sessions known to the context manager."""
         return self.context_manager.list_sessions()
 
 
@@ -276,6 +300,7 @@ def create_agent(
     engine: str = "lmstudio",
     system_prompt: str | None = None
 ) -> SLLLMAgent:
+    """Factory: create an SLLLMAgent with the given model, engine, and optional system prompt."""
     return SLLLMAgent(model=model, engine=engine, system_prompt=system_prompt)
 
 

@@ -84,6 +84,7 @@ def start_ollama():
 
 
 def main():
+    """Bootloader entry point: check Ollama, install it if missing, ensure the default model is pulled, then point the user at run.py."""
     print("SL-LLM Bootloader")
     print("="*50)
     

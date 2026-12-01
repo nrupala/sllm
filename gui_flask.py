@@ -58,6 +58,7 @@ HTML = """
 _runner = None
 
 def get_runner():
+    """Return the Flask GUI's shared local runner singleton, creating and initialising it on first use."""
     global _runner
     if _runner is None:
         from core.client import LocalRunner
@@ -67,10 +68,12 @@ def get_runner():
 
 @app.route('/')
 def home():
+    """Serve the Flask GUI home page from the inline HTML template."""
     return render_template_string(HTML)
 
 @app.route('/status')
 def status():
+    """Return a plain-text status line with the runner's provider and model, or the error if the runner cannot be created."""
     try:
         runner = get_runner()
         return f"GPU: {runner.provider}\nProvider: {runner.provider}\nModel: {runner.model}"
@@ -79,6 +82,7 @@ def status():
 
 @app.route('/execute')
 def execute():
+    """Run the task given in the 'task' query argument through the runner and return its result, or a message/error when missing or failed."""
     task = request.args.get('task', '')
     if not task:
         return "No task provided"

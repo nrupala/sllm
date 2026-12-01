@@ -67,12 +67,15 @@ class LLMBackend:
     """Base LLM backend"""
     
     def __init__(self, name: str):
+        """Create a named backend client base; subclasses provide the actual chat/generate behaviour."""
         self.name = name
         
     def chat(self, messages, tools=None, **kwargs):
+        """Chat interface for local backends: subclasses must override; raises NotImplementedError in the base class."""
         raise NotImplementedError
     
     def generate(self, prompt, **kwargs):
+        """Generate interface for local backends: subclasses must override; raises NotImplementedError in the base class."""
         raise NotImplementedError
 
 
@@ -80,12 +83,14 @@ class LMStudioBackend(LLMBackend):
     """LM Studio API backend"""
     
     def __init__(self, model: str = "auto"):
+        """Create an LM Studio backend client for the given model ('auto' picks the first available) and probe the server connection."""
         super().__init__("lmstudio")
         self.base_url = "http://localhost:1234/v1"
         self.model = model
         self._check_connection()
         
     def _check_connection(self):
+        """Probe LM Studio's /models endpoint; with model 'auto', adopt the first available model, and mark the model unavailable when the server cannot be reached."""
         import urllib.request
         try:
             req = urllib.request.Request(f"{self.base_url}/models")
@@ -100,6 +105,7 @@ class LMStudioBackend(LLMBackend):
             self.model = None
     
     def chat(self, messages, tools=None, **kwargs):
+        """Send messages to the local LM Studio chat-completions endpoint and return the raw JSON response; return an error dict when no model is loaded."""
         import urllib.request
         
         if not self.model:
@@ -126,6 +132,7 @@ class LMStudioBackend(LLMBackend):
             return json.loads(resp.read())
     
     def generate(self, prompt, **kwargs):
+        """Generate by delegating to chat with the prompt as a single user message."""
         return self.chat([{"role": "user", "content": prompt}], **kwargs)
 
 
@@ -133,12 +140,14 @@ class OllamaBackend(LLMBackend):
     """Ollama API backend"""
     
     def __init__(self, model: str = "auto"):
+        """Create an Ollama backend client for the given model ('auto' picks the first available) and probe the server connection."""
         super().__init__("ollama")
         self.base_url = "http://localhost:11434"
         self.model = model
         self._check_connection()
         
     def _check_connection(self):
+        """Probe Ollama's /api/tags endpoint; with model 'auto', adopt the first available model, and mark the model unavailable when the server cannot be reached."""
         import urllib.request
         try:
             req = urllib.request.Request(f"{self.base_url}/api/tags")
@@ -153,6 +162,7 @@ class OllamaBackend(LLMBackend):
             self.model = None
     
     def chat(self, messages, tools=None, **kwargs):
+        """Send messages to the local Ollama chat endpoint in Ollama message format and return the raw JSON response; return an error dict when no model is loaded."""
         import urllib.request
         
         if not self.model:
@@ -182,6 +192,7 @@ class OllamaBackend(LLMBackend):
             return json.loads(resp.read())
     
     def generate(self, prompt, **kwargs):
+        """Generate by delegating to chat with the prompt as a single user message."""
         return self.chat([{"role": "user", "content": prompt}], **kwargs)
 
 
@@ -189,14 +200,17 @@ class MockBackend(LLMBackend):
     """Mock backend for testing"""
     
     def __init__(self, model: str = "mock"):
+        """Create the mock backend client with the given model name."""
         super().__init__("mock")
         self.model = model
         
     def chat(self, messages, tools=None, **kwargs):
+        """Delegate chat to a fresh MockClient with this backend's model."""
         from core.client import MockClient
         return MockClient(self.model).chat(messages, tools, **kwargs)
     
     def generate(self, prompt, **kwargs):
+        """Delegate generation to a fresh MockClient with this backend's model."""
         from core.client import MockClient
         return MockClient(self.model).generate(prompt, **kwargs)
 
@@ -209,6 +223,7 @@ class SL_LLM_Runner:
     """SL-LLM Local Runner"""
     
     def __init__(self, prefer: str = "auto", model: str | None = None):
+        """Create the local runner with a backend preference and optional model, its knowledge graph manager, and no backend selected yet."""
         self.prefer = prefer
         self.model = model
         self.kgm = FluidKnowledgeGraph()
@@ -363,6 +378,7 @@ Respond with:
 # ============================================================================
 
 def main():
+    """Local-runner entry point: parse backend/model/task flags, initialise the runner, then list models, run a single task, start interactive mode, or print usage with the known local GGUF models."""
     parser = argparse.ArgumentParser(description="SL-LLM Local Runner")
     parser.add_argument("--prefer", default="auto",
                      choices=["auto", "lmstudio", "ollama", "mock"],

@@ -140,6 +140,7 @@ class ModelSelector:
     """Selects appropriate model based on task and hardware"""
     
     def __init__(self):
+        """Create a hardware/model scanner with no hardware profile yet and the default local model search paths for LM Studio and ./models."""
         self.hardware_profile: HardwareProfile | None = None
         self.local_model_paths = [
             "C:/Users/HomeUser/.lmstudio/models",
@@ -231,6 +232,7 @@ class ModelManager:
     """
     
     def __init__(self):
+        """Create the model manager with no provider selected, empty clients, local-only mode from the LOCAL_ONLY environment variable (default true), and a request cap of 20 concurrent."""
         import os as _os
         self._os = _os
         

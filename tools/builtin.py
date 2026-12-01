@@ -7,6 +7,7 @@ from pathlib import Path
 
 
 def file_read(args: dict) -> str:
+    """Tool: read and return the text content of the file at the 'path' argument, or a not-found/error message."""
     try:
         path = Path(args["path"])
         if not path.exists():
@@ -17,6 +18,7 @@ def file_read(args: dict) -> str:
 
 
 def file_write(args: dict) -> str:
+    """Tool: write the 'content' argument to the file at 'path', creating parent directories, and return a confirmation or error string."""
     try:
         path = Path(args["path"])
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -27,6 +29,7 @@ def file_write(args: dict) -> str:
 
 
 def list_directory(args: dict) -> str:
+    """Tool: list the entries of the directory at 'path' (default current directory), marking subdirectories with a trailing slash."""
     try:
         path = Path(args.get("path", "."))
         if not path.exists():
@@ -38,6 +41,7 @@ def list_directory(args: dict) -> str:
 
 
 def execute_code(args: dict) -> str:
+    """Tool: run the 'code' argument as a Python script in a temp file with a timeout (default 30s), returning stdout plus any stderr, or a timeout/error message."""
     import os
     import tempfile
     timeout = args.get("timeout", 30)
@@ -62,6 +66,7 @@ def execute_code(args: dict) -> str:
 
 
 def search_code(args: dict) -> str:
+    """Tool: search files of the given type (default .py) under a path for a text pattern and return up to 20 matching file paths."""
     pattern = args.get("pattern", "")
     path = Path(args.get("path", "D:/sl/projects/sllm"))
     ext = args.get("file_type", ".py")
@@ -81,6 +86,7 @@ def search_code(args: dict) -> str:
 
 
 def get_system_info(args: dict) -> str:
+    """Tool: return system information as JSON: platform, Python version, CPU count, and available RAM in GB."""
     import platform
 
     import psutil
@@ -113,10 +119,12 @@ TOOLS = [
 
 
 def get_default_tools():
+    """Return the module's built-in tool definition list."""
     return TOOLS
 
 
 def execute_tool(name: str, args: dict) -> str:
+    """Execute a built-in tool by name with the given argument dict, returning an 'Unknown' message for unregistered names."""
     return TOOL_FUNCTIONS.get(name, lambda a: f"Unknown: {name}")(args)
 
 

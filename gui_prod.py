@@ -392,6 +392,7 @@ def get_system_info():
 
 @app.route('/')
 def home():
+    """Serve the production GUI home page from the inline HTML template."""
     return render_template_string(HTML)
 
 @app.route('/api/models')
@@ -433,6 +434,7 @@ def api_models():
 
 @app.route('/api/system')
 def api_system():
+    """Return system information as JSON for the production GUI's system API endpoint."""
     return jsonify(get_system_info())
 
 @app.route('/api/set_engine')

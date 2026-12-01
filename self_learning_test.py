@@ -20,6 +20,7 @@ Path(BASE).mkdir(parents=True, exist_ok=True)
 
 
 def log_step(phase, message, data=None):
+    """Record a timestamped test-step entry in the results list and print it, with optional data truncated for display."""
     entry = {
         "timestamp": datetime.now(UTC).isoformat(),
         "phase": phase,
@@ -33,6 +34,7 @@ def log_step(phase, message, data=None):
 
 
 def run_test():
+    """Run the self-learning test end to end: generate deliberately buggy division code, execute it, reflect on the error, generate a fix, verify normal and zero cases, save the learning to memory, create a checkpoint, and return the outcome summary."""
     print("=" * 70)
     print("SL-LLM SELF-LEARNING TEST: Code -> Error -> Reflect -> Fix -> Verify")
     print("=" * 70)

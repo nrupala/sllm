@@ -96,12 +96,15 @@ class PersonalityTraits:
         }
     
     def get_trait(self, name: str) -> float:
+        """Return the value of the named trait, or 0.5 if it has not been set."""
         return self.traits.get(name, 0.5)
     
     def set_trait(self, name: str, value: float):
+        """Set a trait value, clamped to the 0.0-1.0 range."""
         self.traits[name] = max(0.0, min(1.0, value))
     
     def adjust_trait(self, name: str, delta: float):
+        """Adjust a trait by delta (relative to its current value, default 0.5), clamped to 0.0-1.0."""
         self.set_trait(name, self.get_trait(name) + delta)
     
     def get_behavioral_profile(self) -> dict:
@@ -128,10 +131,12 @@ class PersonalityTraits:
         return "; ".join(styles)
     
     def to_dict(self) -> dict:
+        """Return a copy of the trait values as a plain dict."""
         return dict(self.traits)
     
     @classmethod
     def from_dict(cls, data: dict) -> "PersonalityTraits":
+        """Build a PersonalityTraits object from a plain dict of trait values."""
         return cls(traits=data)
 
 
@@ -155,15 +160,19 @@ class CoreValues:
     }
     
     def __init__(self, values: dict[str, dict] | None = None):
+        """Create core values from the given definitions, or a copy of the built-in defaults when none are supplied."""
         self.values = values or dict(self.DEFAULT_VALUES)
     
     def get_weight(self, name: str) -> float:
+        """Return the weight of the named value, or 0.5 if it is unknown."""
         return self.values.get(name, {}).get("weight", 0.5)
     
     def get_principle(self, name: str) -> str:
+        """Return the description (principle text) of the named value, or an empty string if unknown."""
         return self.values.get(name, {}).get("description", "")
     
     def get_all_principles(self) -> list[str]:
+        """Return all values as 'name: description' lines."""
         return [f"{name}: {v['description']}" for name, v in self.values.items()]
     
     def evaluate_alignment(self, action: str, description: str) -> float:
@@ -195,6 +204,7 @@ class CoreValues:
         return total_alignment / max(count, 1)
     
     def to_dict(self) -> dict:
+        """Return a copy of the core-values definitions as a plain dict."""
         return dict(self.values)
 
 
@@ -220,6 +230,7 @@ class EmotionalMemory:
     """Stores and retrieves emotional experiences with weighted influence"""
     
     def __init__(self, max_experiences: int = 100):
+        """Create an emotional memory holding at most max_experiences experiences, with no recorded emotional patterns."""
         self.experiences: list[EmotionalExperience] = []
         self.max_experiences = max_experiences
         self.emotional_patterns: dict[str, list[str]] = defaultdict(list)
@@ -317,6 +328,7 @@ class EmotionalMemory:
                 pass
     
     def to_dict(self) -> dict:
+        """Serialize the emotional memory: the last 50 experiences with their event, emotion, intensity, outcome, lesson, timestamp, and weight, plus the emotional patterns."""
         return {
             "experiences": [
                 {
@@ -343,6 +355,7 @@ class Identity:
     """Persistent identity across sessions"""
     
     def __init__(self, name: str = "SL-LLM"):
+        """Create an identity with the given name, a fresh UUID, creation/last-active timestamps, zero session and interaction counts, and the default self-concept."""
         self.name = name
         self.id = str(uuid.uuid4())
         self.created = datetime.now(UTC).isoformat()
@@ -384,6 +397,7 @@ class Identity:
             self.core_memories = self.core_memories[-20:]
     
     def get_identity_summary(self) -> dict:
+        """Return an identity summary: name, id, creation time, session and interaction counts, core-memory count, and self-concept."""
         return {
             "name": self.name,
             "id": self.id,
@@ -395,6 +409,7 @@ class Identity:
         }
     
     def to_dict(self) -> dict:
+        """Serialize the identity to a dict including last-active time and core memories."""
         return {
             "name": self.name,
             "id": self.id,
@@ -415,6 +430,7 @@ class BehavioralAdapter:
     """Learns and adapts behavior from interactions"""
     
     def __init__(self):
+        """Create a behavioral adapter with empty interaction-pattern counts, successful/failed approach lists, user preferences, and adaptation history."""
         self.interaction_patterns: dict[str, int] = defaultdict(int)
         self.successful_approaches: dict[str, list[str]] = defaultdict(list)
         self.failed_approaches: dict[str, list[str]] = defaultdict(list)
@@ -466,6 +482,7 @@ class BehavioralAdapter:
         }
     
     def to_dict(self) -> dict:
+        """Serialize the adapter, keeping only the last 10 successful and failed approaches per key and the last 20 adaptation-history entries."""
         return {
             "interaction_patterns": dict(self.interaction_patterns),
             "successful_approaches": {k: v[-10:] for k, v in self.successful_approaches.items()},
@@ -526,6 +543,7 @@ class Personality:
     """Unified personality system for SL-LLM"""
     
     def __init__(self, name: str = "SL-LLM", identity_file: str | None = None):
+        """Assemble a full personality: identity, traits, core values, emotional memory, behavioral adapter, and response-style generator, optionally loading saved state from identity_file."""
         self.identity = Identity(name)
         self.traits = PersonalityTraits()
         self.values = CoreValues()
@@ -649,6 +667,7 @@ class Personality:
 _personality = None
 
 def get_personality(name: str = "SL-LLM") -> Personality:
+    """Return the module-level personality singleton for the given name, creating it on first use."""
     global _personality
     if _personality is None:
         _personality = Personality(name)

@@ -69,6 +69,7 @@ class PerformanceMonitor:
     """Monitor and optimize performance"""
     
     def __init__(self):
+        """Create a performance monitor with request, error, total-time, and average-time metrics all at zero."""
         self.metrics = {
             "requests": 0,
             "errors": 0,
@@ -77,6 +78,7 @@ class PerformanceMonitor:
         }
     
     def record(self, duration: float, success: bool = True):
+        """Record one request: increment the request count (and error count on failure), add its duration, and recompute the average time."""
         self.metrics["requests"] += 1
         if not success:
             self.metrics["errors"] += 1
@@ -84,6 +86,7 @@ class PerformanceMonitor:
         self.metrics["avg_time"] = self.metrics["total_time"] / self.metrics["requests"]
     
     def get_stats(self) -> dict:
+        """Return the performance metrics plus the derived error rate."""
         return {
             **self.metrics,
             "error_rate": self.metrics["errors"] / max(1, self.metrics["requests"])
@@ -123,10 +126,12 @@ class FallbackChain:
     """Multi-backend fallback for reliability"""
     
     def __init__(self):
+        """Create a fallback chain with no backends and none selected as current."""
         self.backends = []
         self.current = None
     
     def add(self, name: str, fn, *args, **kwargs):
+        """Register a backend callable (with its arguments) under a name in the fallback chain."""
         self.backends.append((name, fn, args, kwargs))
     
     def execute(self):
@@ -148,12 +153,15 @@ class HealthChecker:
     """System health monitoring"""
     
     def __init__(self):
+        """Create a health checker with no registered checks."""
         self.checks = {}
     
     def register(self, name: str, check_fn):
+        """Register a health-check callable under a name."""
         self.checks[name] = check_fn
     
     def run_all(self) -> dict:
+        """Run every registered health check and return per-check results plus an overall healthy flag; a check that raises is recorded as an error and marks the system unhealthy."""
         results: dict = {"healthy": True, "checks": {}}
         for name, check in self.checks.items():
             try:
@@ -172,6 +180,7 @@ class SLLEcosystem:
     """Unique SL-LLM ecosystem capabilities"""
     
     def __init__(self):
+        """Create the ecosystem capability registry with the built-in capabilities (self-learning, knowledge graph, sentient thinking, dual-loop PDCA, local-only, zero-knowledge) all enabled."""
         self.capabilities = {
             "self_learning": True,
             "knowledge_graph": True,
@@ -182,14 +191,17 @@ class SLLEcosystem:
         }
     
     def enable_capability(self, name: str):
+        """Enable the named capability if it is a known capability; unknown names are ignored."""
         if name in self.capabilities:
             self.capabilities[name] = True
     
     def disable_capability(self, name: str):
+        """Disable the named capability if it is a known capability; unknown names are ignored."""
         if name in self.capabilities:
             self.capabilities[name] = False
     
     def get_capabilities(self) -> dict:
+        """Return a copy of the capability map."""
         return self.capabilities.copy()
 
 
@@ -201,6 +213,7 @@ class InnovationLoop:
     """Continuous learning and improvement"""
     
     def __init__(self, storage_path: str = "memory/"):
+        """Create a feedback store rooted at storage_path with an empty feedback list."""
         self.storage_path = storage_path
         self.feedback: list = []
     
@@ -235,6 +248,7 @@ class RockSolidSLM:
     """
     
     def __init__(self):
+        """Assemble the rock-solid system: performance monitor, adaptive optimizer, ecosystem registry, innovation loop, and health checker with performance and ecosystem checks registered."""
         self.performance = PerformanceMonitor()
         self.optimizer = AdaptiveOptimizer()
         self.ecosystem = SLLEcosystem()

@@ -101,6 +101,7 @@ class GraphTheoryReasoner:
     """Graph-based reasoning for relationships"""
     
     def __init__(self):
+        """Create an empty reasoning graph with no nodes, edges, or edge weights."""
         self.nodes: set[str] = set()
         self.edges: dict[str, list[str]] = defaultdict(list)
         self.weights: dict[tuple[str, str], float] = {}
@@ -302,6 +303,7 @@ class ReasoningEngine:
     """Unified reasoning engine combining all methodologies"""
     
     def __init__(self):
+        """Assemble the reasoning engine from its thinking toolbox, critical thinking, graph reasoner, pattern matcher, financial mathematics, and calculus reasoner."""
         self.thinking = ThinkingToolbox()
         self.critical = CriticalThinking()
         self.graph = GraphTheoryReasoner()
@@ -379,6 +381,7 @@ class ReasoningEngine:
 _reasoning_engine = None
 
 def get_reasoning_engine() -> ReasoningEngine:
+    """Return the module-level reasoning engine singleton, creating it on first use."""
     global _reasoning_engine
     if _reasoning_engine is None:
         _reasoning_engine = ReasoningEngine()

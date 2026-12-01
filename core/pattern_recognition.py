@@ -207,6 +207,7 @@ class PatternRecognizer:
     """Recognizes design patterns in code"""
     
     def __init__(self):
+        """Create a pattern recognizer backed by a fresh design-pattern library."""
         self.library = DesignPatternLibrary()
     
     def analyze_code(self, code: str) -> dict:
@@ -313,6 +314,7 @@ class PatternRecognizer:
 _pattern_recognizer = None
 
 def get_pattern_recognizer() -> PatternRecognizer:
+    """Return the module-level pattern recognizer singleton, creating it on first use."""
     global _pattern_recognizer
     if _pattern_recognizer is None:
         _pattern_recognizer = PatternRecognizer()

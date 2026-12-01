@@ -104,6 +104,7 @@ class ActionValidator:
     """Validates actions before execution - Action-Selector Pattern"""
     
     def __init__(self, config: DaemonConfig):
+        """Create an action validator for the daemon configuration, with per-action execution counts starting empty."""
         self.config = config
         self.action_counts: dict[str, int] = {}
         
@@ -138,6 +139,7 @@ class SecureExecutor:
     })
     
     def __init__(self, action_validator: ActionValidator):
+        """Create a secure executor around the given action validator, with an empty execution log."""
         self.validator = action_validator
         self.execution_log: list[dict] = []
         
@@ -178,6 +180,7 @@ class SLLMCore:
     """SL-LLM core for daemon"""
     
     def __init__(self, config: DaemonConfig):
+        """Create the daemon core: fluid knowledge graph, LLM client for the configured preference/model, default tools, action validator and secure executor, and empty session state."""
         self.config = config
         self.kgm = FluidKnowledgeGraph()
         
@@ -284,6 +287,7 @@ class SLLMDaemon:
     """Main daemon server"""
     
     def __init__(self, config: DaemonConfig):
+        """Create the daemon HTTP server around a fresh daemon core; when FastAPI is available, build the app and register its routes."""
         self.config = config
         self.core = SLLMCore(config)
         self.started = datetime.now(UTC)
@@ -477,9 +481,11 @@ class BasicHandler(BaseHTTPRequestHandler):
     """Basic HTTP handler when FastAPI unavailable"""
     
     def log_message(self, format, *args):
+        """Route the HTTP handler's log messages through the module logger instead of stderr."""
         logger.info("%s - %s", self.address_string(), format % args)
     
     def do_GET(self):
+        """Handle GET requests in the fallback HTTP server: answer /health with a JSON ok status and everything else with 404."""
         if self.path == "/health":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -490,6 +496,7 @@ class BasicHandler(BaseHTTPRequestHandler):
             self.end_headers()
     
     def do_POST(self):
+        """Handle POST requests in the fallback HTTP server: /execute returns a basic-mode notice (full features need FastAPI); invalid JSON gets a 500."""
         content_length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(content_length) if content_length else b"{}"
         
@@ -516,6 +523,7 @@ class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
 # ============================================================================
 
 def main():
+    """Daemon entry point: parse host, port, backend preference, model, API key, and CORS arguments, build the daemon config, and run the server."""
     parser = argparse.ArgumentParser(description="SL-LLM Daemon Server")
     parser.add_argument("--host", default="127.0.0.1", help="Host to bind")
     parser.add_argument("--port", type=int, default=8080, help="Port to bind")

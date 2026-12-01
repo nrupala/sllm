@@ -30,4 +30,5 @@ def retry(max_attempts: int = 3, delay: float = 1.0, backoff: float = 2.0, excep
 @retry(max_attempts=3, delay=1.0)
 def unstable_api_call():
     # Your flaky API call here
+    """Placeholder example of a flaky API call, used as the target for retry demonstrations; currently does nothing."""
     pass

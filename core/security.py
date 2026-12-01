@@ -48,6 +48,7 @@ class ZeroTrustManager:
     """Zero-Trust Security Manager"""
     
     def __init__(self):
+        """Create a zero-trust manager with no sessions, the default trust policies (verify every request, audit all, deny by default, minimize privilege), and no failed attempts or blocked principals."""
         self.sessions: dict[str, SecurityContext] = {}
         self.trust_policies: dict[str, bool] = {
             "verify_every_request": True,
@@ -141,6 +142,7 @@ class ZeroKnowledgeCryptographer:
     """Zero-Knowledge Encryption System"""
     
     def __init__(self, key: bytes | None = None):
+        """Create a zero-knowledge cryptographer with the given 32-byte key (or a fresh random one) and a random nonce."""
         self.key = key or secrets.token_bytes(32)  # 256-bit key
         self.nonce = secrets.token_bytes(16)
     
@@ -203,6 +205,7 @@ class SecureStorage:
     """Encrypted local storage with zero-knowledge"""
     
     def __init__(self, storage_path: str = "memory/.secure"):
+        """Create secure storage under storage_path (created if needed), backed by its own zero-knowledge cryptographer."""
         self.storage_path = Path(storage_path)
         self.storage_path.mkdir(parents=True, exist_ok=True)
         self.cryptographer = ZeroKnowledgeCryptographer()
@@ -267,6 +270,7 @@ class SecurityAuditor:
     """Comprehensive security auditing"""
     
     def __init__(self):
+        """Create a security auditor with an empty audit log."""
         self.audit_log: list[dict] = []
     
     def log_operation(self, operation: str, principal: str, result: str, metadata: dict | None = None):
@@ -317,6 +321,7 @@ class SecurityAuditor:
         }
     
     def _count_by_operation(self) -> dict:
+        """Return counts of audit-log entries grouped by operation."""
         counts: dict = {}
         for entry in self.audit_log:
             op = entry["operation"]
@@ -324,6 +329,7 @@ class SecurityAuditor:
         return counts
     
     def _count_by_result(self) -> dict:
+        """Return counts of audit-log entries grouped by result."""
         counts: dict = {}
         for entry in self.audit_log:
             result = entry["result"]
@@ -331,6 +337,7 @@ class SecurityAuditor:
         return counts
     
     def _get_policies(self) -> list[str]:
+        """Return the list of policy names the auditor reports as in force."""
         return ["verify_every_request", "audit_all_operations", "deny_by_default"]
 
 
@@ -341,6 +348,7 @@ _auditor = None
 
 
 def get_zero_trust_manager() -> ZeroTrustManager:
+    """Return the module-level zero-trust manager singleton, creating it on first use."""
     global _zero_trust
     if _zero_trust is None:
         _zero_trust = ZeroTrustManager()
@@ -348,6 +356,7 @@ def get_zero_trust_manager() -> ZeroTrustManager:
 
 
 def get_secure_storage() -> SecureStorage:
+    """Return the module-level secure storage singleton, creating it on first use."""
     global _secure_storage
     if _secure_storage is None:
         _secure_storage = SecureStorage()
@@ -355,6 +364,7 @@ def get_secure_storage() -> SecureStorage:
 
 
 def get_security_auditor() -> SecurityAuditor:
+    """Return the module-level security auditor singleton, creating it on first use."""
     global _auditor
     if _auditor is None:
         _auditor = SecurityAuditor()

@@ -92,6 +92,7 @@ class RateLimiter:
     """Rate limiting for API calls and operations"""
     
     def __init__(self, max_requests: int = 100, window_seconds: float = 60.0):
+        """Create a sliding-window rate limiter allowing max_requests requests per window_seconds."""
         self.max_requests = max_requests
         self.window_seconds = window_seconds
         self.requests: list[float] = []
@@ -111,6 +112,7 @@ class RateLimiter:
         return True
     
     def get_status(self) -> dict:
+        """Return rate-limiter status: requests inside the current window, the limit, the window length, and how many more requests are allowed."""
         now = time.time()
         cutoff = now - self.window_seconds
         active = len([t for t in self.requests if t > cutoff])
@@ -126,6 +128,7 @@ class SecurityAudit:
     """Security audit and monitoring"""
     
     def __init__(self):
+        """Create the security-audit component with empty audit and violation logs, plus its input sanitizer and rate limiter."""
         self.audit_log: list[dict] = []
         self.violations: list[dict] = []
         self.sanitizer = InputSanitizer()
@@ -173,6 +176,7 @@ class SecurityAudit:
         return result
     
     def get_status(self) -> dict:
+        """Return security-audit status: audit and violation totals, rate-limiter status, and the five most recent audits and violations."""
         return {
             "total_audits": len(self.audit_log),
             "total_violations": len(self.violations),
@@ -190,6 +194,7 @@ class InstanceRegistry:
     """Registry for multiple SL-LLM instances"""
     
     def __init__(self, registry_file: str = "D:/sl/projects/sllm/memory/instance_registry.json"):
+        """Create an instance registry persisted at registry_file, loading any registered instances from disk."""
         self.registry_file = Path(registry_file)
         self.instances: dict[str, dict] = {}
         self._load()
@@ -231,6 +236,7 @@ class InstanceRegistry:
         ]
     
     def get_status(self) -> dict:
+        """Return registry status: total instance count, active instance count, and the active instance records."""
         active = self.get_active_instances()
         return {
             "total_instances": len(self.instances),
@@ -239,11 +245,13 @@ class InstanceRegistry:
         }
     
     def _save(self):
+        """Persist the instance registry to its JSON file, creating the parent directory if needed."""
         self.registry_file.parent.mkdir(parents=True, exist_ok=True)
         with open(self.registry_file, "w") as f:
             json.dump(self.instances, f, indent=2)
     
     def _load(self):
+        """Load the instance registry from disk, falling back to an empty registry if the file is missing or unreadable."""
         if self.registry_file.exists():
             try:
                 with open(self.registry_file, "r") as f:
@@ -268,6 +276,7 @@ class CodeVerifier:
     }
     
     def __init__(self):
+        """Create a code verifier with an empty verification log."""
         self.verification_log: list[dict] = []
     
     def verify(self, code: str) -> dict:
@@ -363,6 +372,7 @@ class CodeVerifier:
         return metrics
     
     def get_status(self) -> dict:
+        """Return verifier status: total verifications and the five most recent verification entries."""
         return {
             "total_verifications": len(self.verification_log),
             "recent_verifications": self.verification_log[-5:],
@@ -377,6 +387,7 @@ class Phase3System:
     """Unified Phase 3: Security + Scalability + Formal Verification"""
     
     def __init__(self):
+        """Assemble the Phase 3 system from its security-audit, instance-registry, and code-verifier components."""
         self.security = SecurityAudit()
         self.registry = InstanceRegistry()
         self.verifier = CodeVerifier()
@@ -394,6 +405,7 @@ class Phase3System:
         return self.registry.register(instance_id, metadata)
     
     def get_status(self) -> dict:
+        """Return the combined Phase 3 status from the security, registry, and verifier components."""
         return {
             "security": self.security.get_status(),
             "registry": self.registry.get_status(),
@@ -405,6 +417,7 @@ class Phase3System:
 _phase3 = None
 
 def get_phase3_system() -> Phase3System:
+    """Return the module-level Phase 3 system singleton, creating it on first use."""
     global _phase3
     if _phase3 is None:
         _phase3 = Phase3System()

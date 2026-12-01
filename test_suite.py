@@ -16,6 +16,7 @@ Path(BASE_PATH).mkdir(parents=True, exist_ok=True)
 
 
 def log_test(name, passed, details=""):
+    """Record a test result (name, pass flag, details) in the results list and print a one-line PASS/FAIL line."""
     result = {
         "timestamp": datetime.now(UTC).isoformat(),
         "test": name,
@@ -322,6 +323,7 @@ def save_results():
 
 
 def main():
+    """Run all nine capability tests (tools, reflection, self-modification, memory, version control, benchmarks, GPU, agent integration, self-improvement cycle), save the results, print the pass count, and return the summary."""
     print("="*60)
     print("SL-LLM COMPREHENSIVE TEST SUITE")
     print("Testing self-learning and self-improvement capabilities")

@@ -181,3 +181,51 @@ python gui.py              # Web GUI
 |-------------|---------|-------------|
 | SLLLM_MODEL | qwen2.5-coder | Model name |
 | SLLLM_BACKEND | auto | lmstudio/ollama/mock |
+
+## HTTP Surface
+
+### Daemon (`daemon.py`, FastAPI app; default port 8080)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | Service index |
+| `/health` | GET | Health check |
+| `/models` | GET | List available models |
+| `/v1/chat/completions` | POST | OpenAI-style chat completions |
+| `/v1/completions` | POST | OpenAI-style completions |
+| `/execute` | POST | Execute a task |
+| `/mcp/tools/list` | GET | List MCP tools exposed by the daemon |
+| `/mcp/tools/call` | POST | Call an MCP tool |
+
+When an API key is configured (`--api-key`), it is enforced on all non-public routes. If FastAPI is unavailable, a fallback HTTP server serves only `/health` (GET) and `/execute` (POST, basic-mode stub response).
+
+### Production GUI (`gui_prod.py`, Flask)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | GUI home page |
+| `/api/models` | GET | List models |
+| `/api/system` | GET | System information |
+| `/api/set_engine` | GET | Switch the active engine |
+| `/api/chat` | POST | Chat with the LLM |
+| `/api/code` | POST | Generate code |
+
+### Flask GUI (`gui_flask.py`)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | GUI home page |
+| `/status` | GET | Runner provider and model status |
+| `/execute` | GET | Run the task given in the `task` query argument |
+
+### Simple GUI (`gui.py`)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | GUI home page |
+| `/execute` | GET | Echo the submitted task with CLI guidance |
+| `/files` | GET | List the files of a folder under the project directory |
+
+## MCP Gateway Tools (`mcp_gateway.py`)
+
+The MCP gateway registers these tools: `slll_generate`, `slll_chat`, `slll_code`, `design_agent_architecture`, `design_tool_schema`, `analyze_pr`, `check_code_quality`, `create_feature`, `security_review`, `deep_research`, `plan_launch`, `babysit_pr`, `create_skill`. The MCP server (`mcp_server.py`, stdio or HTTP) exposes the built-in tool set (file, code, search, git, system-info, web-search, and knowledge-graph tools) under their built-in names.

@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 
 class PromptTemplateEngine:
     def __init__(self, templates_dir: str | Path | None = None):
+        """Create a template engine over templates_dir (default: the prompts/templates folder beside this package) and load all templates found there."""
         if templates_dir is None:
             templates_dir = Path(__file__).parent / "prompts" / "templates"
         self.templates_dir = Path(templates_dir)
@@ -17,6 +18,7 @@ class PromptTemplateEngine:
         self._load_templates()
 
     def _load_templates(self):
+        """Load every YAML template file in the templates directory into the registry keyed by template name; missing directories and unreadable files are logged, not fatal."""
         if not self.templates_dir.exists():
             logger.warning(f"Templates directory not found: {self.templates_dir}")
             return
@@ -37,6 +39,7 @@ class PromptTemplateEngine:
         logger.info(f"Loaded {len(self.templates)} templates")
 
     def render(self, template_name: str, variables: dict[str, Any]) -> str:
+        """Render a named template by substituting {{variable}} placeholders, applying {{#if}} conditionals, and removing empty lines; return a not-found message for unknown templates."""
         if template_name not in self.templates:
             logger.warning(f"Template '{template_name}' not found")
             return f"Template {template_name} not found"
@@ -55,6 +58,7 @@ class PromptTemplateEngine:
         return rendered
 
     def _handle_conditionals(self, template: str, variables: dict[str, Any]) -> str:
+        """Resolve {{#if var}}...{{/if}} blocks in a template, keeping the block content only when the variable is truthy."""
         block_pattern = re.compile(r'\{\{#if\s+(\w+)\}\}(.*?)\{\{/if\}\}', re.DOTALL)
         
         while True:
@@ -73,19 +77,23 @@ class PromptTemplateEngine:
         return template
 
     def _clean_empty_lines(self, text: str) -> str:
+        """Remove blank lines from rendered text and rejoin the remaining lines."""
         lines = text.split('\n')
         cleaned = [line for line in lines if line.strip()]
         return '\n'.join(cleaned)
 
     def get_template(self, name: str) -> dict | None:
+        """Return the raw template dict for a name, or None if it is not loaded."""
         return self.templates.get(name)
 
     def list_templates(self) -> list:
+        """Return the names of all loaded templates."""
         return list(self.templates.keys())
 
 
 class PromptManager:
     def __init__(self, prompts_dir: str | Path | None = None):
+        """Create the prompt manager: load the system prompt from prompts_dir and build its template engine."""
         if prompts_dir is None:
             prompts_dir = Path(__file__).parent / "prompts"
         self.prompts_dir = Path(prompts_dir)
@@ -93,6 +101,7 @@ class PromptManager:
         self.template_engine = PromptTemplateEngine()
 
     def _load_system_prompt(self) -> str:
+        """Load the system prompt instructions from system_prompt.yaml in the prompts directory, falling back to the built-in default when missing or unreadable."""
         system_file = self.prompts_dir / "system_prompt.yaml"
         if system_file.exists():
             try:
@@ -105,6 +114,7 @@ class PromptManager:
         return self._default_system_prompt()
 
     def _default_system_prompt(self) -> str:
+        """Return the built-in fallback system prompt describing SL-LLM's principles (safety, transparency, context, self-improvement) and math-validation rules."""
         return """You are SL-LLM (Self-Learning LLM), an autonomous AI agent.
 
 Core principles:
@@ -122,12 +132,15 @@ If your response is truncated, tell the user:
 "Response truncated. Ask a follow-up to continue the thought."""
 
     def get_system_prompt(self) -> str:
+        """Return the currently loaded system prompt text."""
         return self.system_prompt
 
     def render_task(self, task_type: str, **kwargs) -> str:
+        """Render a named task template with the given keyword variables and return the resulting prompt."""
         return self.template_engine.render(task_type, kwargs)
 
     def get_full_prompt(self, user_input: str, conversation_history: str | None = None, **kwargs) -> str:
+        """Build a full prompt: system prompt, optional conversation-history section, and the current user task."""
         parts = [self.system_prompt]
         
         if conversation_history:

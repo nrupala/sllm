@@ -43,6 +43,7 @@ from tools.builtin import execute_tool, get_default_tools
 
 class SelfLearningLLM:
     def __init__(self, model="qwen2.5-coder", verbose=False):
+        """Create the SL-LLM runner: LLM client, default tools, knowledge graph, and the reasoning, pattern, agent-team, agency, and sentient-thinking systems, with agency values for accuracy, efficiency, and safety preset."""
         self.model = model
         self.client = llm_client
         self.tools = get_default_tools()
@@ -72,6 +73,7 @@ class SelfLearningLLM:
             print("[VERBOSE MODE: ON]")
 
     def _verbose_print(self, phase: str, message: str, details=None):
+        """Print a formatted thinking-phase block (phase, message, truncated details) when verbose mode is on; otherwise print nothing."""
         if self.verbose:
             print(f"\n{'='*50}")
             print(f"[THINKING] {phase}")
@@ -82,6 +84,7 @@ class SelfLearningLLM:
             print()
 
     def execute_task(self, task: str, max_iterations: int = 5) -> dict:
+        """Execute a task end to end: perceive it, reason, let agency pick an approach, match patterns, enrich with knowledge-graph context, then loop calling the LLM and its tools until it returns text, an error occurs, or iterations run out."""
         self._verbose_print("RECEIVING TASK", task)
         
         # === SENTIENT THINKING: Process incoming task ===
@@ -195,6 +198,7 @@ class SelfLearningLLM:
         return result
 
     def interactive(self):
+        """Run the interactive REPL: read tasks from the prompt and execute them, handling the verbose on/off, kg stats, and classify commands and 'exit' to quit."""
         print("\nSL-LLM Interactive (type 'exit' to quit)")
         print("Commands: 'verbose on/off', 'kg stats', 'classify <text>'")
         
@@ -235,6 +239,7 @@ class SelfLearningLLM:
 
 
 def main():
+    """CLI entry point: build the runner (verbose if --verbose is passed) and either run the --test fibonacci task once or start the interactive loop."""
     sllm = SelfLearningLLM(verbose=verbose)
     
     if "--test" in sys.argv:

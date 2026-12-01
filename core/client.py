@@ -37,15 +37,21 @@ print(f"Detected: {GPU_INFO[0]} - {GPU_INFO[1][:50] if GPU_INFO[1] else 'CPU mod
 
 
 class BaseLLMClient:
-    def chat(self, messages, tools=None, **kwargs): raise NotImplementedError
-    def generate(self, prompt, **kwargs): raise NotImplementedError
+    def chat(self, messages, tools=None, **kwargs):
+        """Chat interface for LLM clients: subclasses must override; raises NotImplementedError in the base class."""
+        raise NotImplementedError
+    def generate(self, prompt, **kwargs):
+        """Generate interface for LLM clients: subclasses must override; raises NotImplementedError in the base class."""
+        raise NotImplementedError
 
 
 class MockClient(BaseLLMClient):
     def __init__(self, model="deepseek-coder:14b"):
+        """Create a mock client that answers with canned responses for the given model name."""
         self.model = model
     
     def _generate(self, prompt):
+        """Produce the mock client's canned answer for a prompt, pattern-matching on keywords: deliberately buggy code, error self-reflection, fixed code, fibonacci, prime, and string-reversal examples."""
         p = prompt.lower()
         
         # Code generation tasks - return BUGGY code when asked for code with bug
@@ -116,12 +122,14 @@ To fix: Add a check if b == 0 and return an appropriate message.'''
 # This demonstrates the requested functionality''' 
     
     def chat(self, messages, tools=None, **kwargs):
+        """Simulate a chat call on the mock client: pause briefly, then answer the last message with the canned pattern-matched response."""
         import time
         time.sleep(0.5)  # Simulate thinking
         last = messages[-1].get("content", "") if messages else ""
         return {"message": {"content": self._generate(last), "tool_calls": []}, "done": True}
     
     def generate(self, prompt, **kwargs):
+        """Simulate a generate call on the mock client: pause briefly, then return the canned pattern-matched response for the prompt."""
         import time
         time.sleep(0.5)
         return {"response": self._generate(prompt), "done": True}
@@ -129,11 +137,13 @@ To fix: Add a check if b == 0 and return an appropriate message.'''
 
 class LMStudioClient(BaseLLMClient):
     def __init__(self, model="local-model", url="http://localhost:1234/v1"):
+        """Create an LM Studio client for the given model and OpenAI-compatible server URL, with a 300-second request timeout."""
         self.model = model
         self.url = url
         self.timeout = 300  # 5 min timeout for long outputs with GPU
     
     def _request(self, endpoint, data):
+        """POST data as JSON to an endpoint on the server, defaulting max_tokens to 2048 for completion/chat calls; return the parsed response or an error dict."""
         try:
             import requests
             # Add generation parameters for longer output
@@ -148,6 +158,7 @@ class LMStudioClient(BaseLLMClient):
             return {"error": str(e)}
     
     def chat(self, messages, tools=None, **kwargs):
+        """Send messages to the LM Studio chat-completions endpoint and return the reply in Ollama-style message format, or an error payload on failure."""
         payload = {
             "model": self.model, 
             "messages": messages, 
@@ -168,6 +179,7 @@ class LMStudioClient(BaseLLMClient):
         return {"message": {"content": content}, "done": True}
     
     def generate(self, prompt, **kwargs):
+        """Send a prompt to the LM Studio completions endpoint and return the generated text in Ollama-style response format, or an error payload on failure."""
         payload = {"model": self.model, "prompt": prompt, **kwargs}
         result = self._request("/completions", payload)
         if "error" in result:
@@ -220,6 +232,7 @@ class EnhancedSLLM:
     """
     
     def __init__(self):
+        """Create an enhanced client wrapper with enhancement disabled, error checking on, performance mode off, and no runner attached yet."""
         self.model_params = {
             "enhancement_enabled": False,
             "error_checking": True,
@@ -287,6 +300,7 @@ class LocalRunner:
     """
     
     def __init__(self, prefer: str = "auto", model: str | None = None):
+        """Create a unified client that will prefer the given backend ('auto', LM Studio, Ollama, or mock) and optional model; the provider is chosen lazily on first use."""
         self.prefer = prefer
         self.model = model
         self.provider = None
@@ -345,6 +359,7 @@ class LocalRunner:
         return self
         
     def chat(self, messages, tools=None, **kwargs):
+        """Send a chat request through the selected provider (LM Studio or Ollama), initialising it on first use; a mock provider returns a placeholder and failures return an error payload."""
         if not self.provider:
             self.initialize()
             
@@ -459,6 +474,7 @@ class _LMStudioClientWrapper:
     """Wrapper for LM Studio API - ported from agent-project-builder"""
     
     def __init__(self):
+        """Create an LM Studio client pointed at the local server, with print-based logging helpers, and load the list of available models."""
         self.base_url = "http://localhost:1234/v1"
         self.logger = {"info": lambda m: print(f"[LMStudio] {m}"), "error": lambda m: print(f"[LMStudio] ERROR: {m}"), "warn": lambda m: print(f"[LMStudio] WARN: {m}")}
         self._load_available_models()
@@ -480,6 +496,7 @@ class _LMStudioClientWrapper:
             self.model = "qwen/qwen2.5-coder-14b"
         
     def chat(self, messages, tools=None, **kwargs):
+        """Send messages to the local LM Studio chat-completions endpoint and return the raw JSON response, or an error payload on failure."""
         import json
         import urllib.request
         
@@ -515,6 +532,7 @@ class _OllamaClientWrapper:
     """Wrapper for Ollama API - ported from agent-project-builder"""
     
     def __init__(self):
+        """Create an Ollama client pointed at the local server, with print-based logging helpers, and load the list of available models."""
         self.base_url = "http://localhost:11434"
         self.logger = {"info": lambda m: print(f"[Ollama] {m}"), "error": lambda m: print(f"[Ollama] ERROR: {m}")}
         self._load_available_models()
@@ -536,6 +554,7 @@ class _OllamaClientWrapper:
             self.model = "qwen3.5:9b"
         
     def chat(self, messages, tools=None, **kwargs):
+        """Send messages to the local Ollama chat endpoint and return the reply in message format, or an error payload on failure."""
         import json
         import urllib.request
         

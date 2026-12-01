@@ -157,9 +157,9 @@ print(result['success'])
 | `/api/chat` | POST | Chat with LLM |
 | `/api/code` | POST | Generate code |
 | `/api/models` | GET | List models |
-| `/api/status` | GET | System status |
-| `/mcp/tools` | GET | MCP tools list |
-| `/mcp/execute` | POST | Execute MCP tool |
+| `/api/system` | GET | System status |
+| `/mcp/tools/list` | GET | MCP tools list |
+| `/mcp/tools/call` | POST | Execute MCP tool |
 
 ---
 

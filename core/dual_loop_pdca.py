@@ -208,6 +208,7 @@ class RAGPDCALoop:
     
     def __init__(self, reward_saturation_threshold: float = 0.02,
                  max_iterations: int = 10):
+        """Create a PDCA loop with the given reward-saturation threshold and iteration cap, and an empty run history."""
         self.reward_saturation_threshold = reward_saturation_threshold
         self.max_iterations = max_iterations
         self.history: list[dict] = []
@@ -304,6 +305,7 @@ class Generator:
     """Generates output, improves through discriminator feedback"""
     
     def __init__(self):
+        """Create a discriminator with an empty output history and neutral style preferences for detail, formality, creativity, and caution."""
         self.output_history: list[dict] = []
         self.style_preferences: dict[str, float] = {
             "detail_level": 0.5,
@@ -355,6 +357,7 @@ class Discriminator:
     """Validates generator output, provides feedback for improvement"""
     
     def __init__(self):
+        """Create a validator with an empty validation history and zero false-positive and false-negative rates."""
         self.validation_history: list[dict] = []
         self.false_positive_rate = 0.0
         self.false_negative_rate = 0.0
@@ -439,6 +442,7 @@ class GANPDCALoop:
     
     def __init__(self, reward_saturation_threshold: float = 0.02,
                  max_iterations: int = 10):
+        """Create a GAN-style PDCA loop pairing a generator with a discriminator, with the given saturation threshold and iteration cap."""
         self.generator = Generator()
         self.discriminator = Discriminator()
         self.reward_saturation_threshold = reward_saturation_threshold
@@ -520,6 +524,7 @@ class DualLoopOrchestrator:
     
     def __init__(self, reward_saturation_threshold: float = 0.02,
                  max_iterations: int = 10):
+        """Create the dual-loop orchestrator holding one RAG PDCA loop and one GAN PDCA loop plus an empty combined run history."""
         self.rag_loop = RAGPDCALoop(reward_saturation_threshold, max_iterations)
         self.gan_loop = GANPDCALoop(reward_saturation_threshold, max_iterations)
         self.run_history: list[dict] = []
@@ -571,6 +576,7 @@ class DualLoopOrchestrator:
         return result
     
     def get_status(self) -> dict:
+        """Return orchestrator statistics: total runs, average combined reward, and the RAG and GAN saturation rates."""
         return {
             "total_runs": len(self.run_history),
             "average_reward": sum(r["combined_reward"] for r in self.run_history) / max(len(self.run_history), 1),
@@ -587,6 +593,7 @@ class FactualGroundingEngine:
     """Ensures all outputs are grounded in verifiable facts"""
     
     def __init__(self):
+        """Create a factual grounding engine with no verified facts and an empty fact-check log."""
         self.verified_facts: dict[str, dict] = {}
         self.fact_check_log: list[dict] = []
     
@@ -678,6 +685,7 @@ class FactualGroundingEngine:
         }
     
     def get_grounding_stats(self) -> dict:
+        """Return grounding statistics over the fact-check log: checks, claims, grounding rate, high-risk count, and verified-fact count; a zero-check summary when nothing has been logged."""
         if not self.fact_check_log:
             return {"total_checks": 0}
         
@@ -701,6 +709,7 @@ class DualLoopPDCAWithGrounding:
     """Complete dual-loop system with hallucination avoidance"""
     
     def __init__(self, memory_dir: str = "D:/sl/projects/sllm/memory"):
+        """Create the combined dual-loop system with its orchestrator and grounding engine, using memory_dir for the persisted state file, and load any saved state."""
         self.orchestrator = DualLoopOrchestrator()
         self.grounding = FactualGroundingEngine()
         self.memory_dir = Path(memory_dir)
@@ -746,12 +755,14 @@ class DualLoopPDCAWithGrounding:
         return result
     
     def get_status(self) -> dict:
+        """Return the combined system status: orchestrator statistics plus grounding statistics."""
         return {
             "orchestrator": self.orchestrator.get_status(),
             "grounding": self.grounding.get_grounding_stats(),
         }
     
     def _save_state(self):
+        """Persist a state snapshot (run count, grounding stats, timestamp) as JSON to the state file, creating the memory directory if needed."""
         self.memory_dir.mkdir(parents=True, exist_ok=True)
         data = {
             "run_history_count": len(self.orchestrator.run_history),
@@ -762,6 +773,7 @@ class DualLoopPDCAWithGrounding:
             json.dump(data, f, indent=2)
     
     def _load_state(self):
+        """Load the saved state file if it exists, silently ignoring unreadable state."""
         if self.state_file.exists():
             try:
                 with open(self.state_file, "r") as f:
@@ -775,6 +787,7 @@ class DualLoopPDCAWithGrounding:
 _dual_loop = None
 
 def get_dual_loop_system() -> DualLoopPDCAWithGrounding:
+    """Return the module-level dual-loop system singleton, creating it on first use."""
     global _dual_loop
     if _dual_loop is None:
         _dual_loop = DualLoopPDCAWithGrounding()

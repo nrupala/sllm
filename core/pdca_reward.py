@@ -114,6 +114,7 @@ class RewardMemory:
     """Stores and analyzes reward history for learning"""
     
     def __init__(self, max_entries: int = 500):
+        """Create reward memory holding at most max_entries entries, with a trend window of 20."""
         self.entries: list[dict] = []
         self.max_entries = max_entries
         self.trend_window = 20
@@ -228,6 +229,7 @@ class RewardMemory:
         }
     
     def to_dict(self) -> dict:
+        """Serialize the reward memory to a dict with its most recent 100 entries and its statistics."""
         return {
             "entries": self.entries[-100:],
             "stats": self.get_stats(),
@@ -242,6 +244,7 @@ class PDCAEngine:
     """Plan-Do-Check-Act continuous improvement engine"""
     
     def __init__(self, reward_memory: RewardMemory | None = None):
+        """Create a PDCA engine using the given reward memory (or a new one), with no active or completed cycles and an empty improvement log."""
         self.reward_memory = reward_memory or RewardMemory()
         self.active_cycles: list[PDCACycle] = []
         self.completed_cycles: list[PDCACycle] = []
@@ -491,6 +494,7 @@ class PDCAEngine:
     # --- Internal methods ---
     
     def _get_cycle(self, cycle_id: str) -> PDCACycle | None:
+        """Return the active PDCA cycle with the given id, or None if no active cycle matches."""
         for cycle in self.active_cycles:
             if cycle.id == cycle_id:
                 return cycle
@@ -766,6 +770,7 @@ class KnowledgeGraphGrowthManager:
     """Manages knowledge graph growth from PDCA cycles"""
     
     def __init__(self, kg_manager=None):
+        """Create a knowledge-graph growth manager, optionally wired to a knowledge-graph manager, with an empty growth log."""
         self.kg_manager = kg_manager
         self.growth_log: list[dict] = []
     
@@ -849,6 +854,7 @@ class PDCAPlusRewardSystem:
     """Unified PDCA cycle with reward-based learning"""
     
     def __init__(self, memory_dir: str = "D:/sl/projects/sllm/memory"):
+        """Create the full PDCA-plus-reward system: reward memory, PDCA engine, and knowledge-graph growth manager, with state persisted under memory_dir and any saved state loaded."""
         self.reward_memory = RewardMemory()
         self.pdca_engine = PDCAEngine(self.reward_memory)
         self.kg_growth = KnowledgeGraphGrowthManager()
@@ -927,6 +933,7 @@ class PDCAPlusRewardSystem:
 _pdca_system = None
 
 def get_pdca_system() -> PDCAPlusRewardSystem:
+    """Return the module-level PDCA-plus-reward system singleton, creating it on first use."""
     global _pdca_system
     if _pdca_system is None:
         _pdca_system = PDCAPlusRewardSystem()

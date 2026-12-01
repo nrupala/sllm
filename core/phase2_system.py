@@ -37,6 +37,7 @@ class ParallelTaskExecutor:
     """Execute multiple tasks concurrently with thread pool"""
     
     def __init__(self, max_workers: int = 4):
+        """Create a parallel task executor backed by a thread pool of max_workers threads, with empty task and result maps."""
         self.max_workers = max_workers
         self.executor = ThreadPoolExecutor(max_workers=max_workers)
         self.task_queue: dict[str, TaskResult] = {}
@@ -177,6 +178,7 @@ class WebCache:
     """Local cache for web content - offline-first"""
     
     def __init__(self, cache_dir: str = "D:/sl/projects/sllm/memory/web_cache"):
+        """Create a web cache in cache_dir (created if needed) and load its on-disk index of cached pages."""
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.index_file = self.cache_dir / "cache_index.json"
@@ -184,6 +186,7 @@ class WebCache:
         self._load_index()
     
     def _load_index(self):
+        """Load the cache index JSON from disk, falling back to an empty index if it is missing or unreadable."""
         if self.index_file.exists():
             try:
                 with open(self.index_file, "r") as f:
@@ -192,10 +195,12 @@ class WebCache:
                 self.index = {}
     
     def _save_index(self):
+        """Write the cache index to disk as JSON."""
         with open(self.index_file, "w") as f:
             json.dump(self.index, f, indent=2)
     
     def _url_hash(self, url: str) -> str:
+        """Return a short 12-character MD5 hash of a URL, used as its cache key."""
         return hashlib.md5(url.encode()).hexdigest()[:12]
     
     def get(self, url: str, max_age_hours: float = 24.0) -> dict | None:
@@ -262,6 +267,7 @@ class WebCache:
         return len(expired)
     
     def get_stats(self) -> dict:
+        """Return web-cache statistics: entry count, total cached size in KB, and the cache directory."""
         total_size = sum(e.get("size", 0) for e in self.index.values())
         return {
             "entries": len(self.index),
@@ -274,6 +280,7 @@ class OfflineFirstWebAccess:
     """Web access that prefers local cache, falls back to live fetch"""
     
     def __init__(self, cache: WebCache | None = None, fetch_fn: Callable | None = None):
+        """Create offline-first web access over the given cache and optional external fetch function; starts in offline mode with an empty request log."""
         self.cache = cache or WebCache()
         self.fetch_fn = fetch_fn  # External fetch function (set when online)
         self.offline_mode = True  # Default to offline
@@ -324,6 +331,7 @@ class OfflineFirstWebAccess:
         return {"source": "offline", "error": "No cached content available and offline mode active"}
     
     def get_status(self) -> dict:
+        """Return web-access status: offline flag, cache statistics, request count, and the five most recent requests."""
         return {
             "offline_mode": self.offline_mode,
             "cache": self.cache.get_stats(),
@@ -340,6 +348,7 @@ class CitationTracker:
     """Track citations for all claims in output"""
     
     def __init__(self):
+        """Create a citation tracker with no citations and no uncited claims."""
         self.citations: list[dict] = []
         self.uncited_claims: list[str] = []
     
@@ -364,6 +373,7 @@ class CitationTracker:
         return len(self.citations) / total
     
     def get_status(self) -> dict:
+        """Return citation status: totals for citations and uncited claims, the citation rate, and the five most recent citations."""
         return {
             "total_citations": len(self.citations),
             "uncited_claims": len(self.uncited_claims),
@@ -376,6 +386,7 @@ class EnhancedHallucinationPrevention:
     """Enhanced hallucination prevention with citations and external validation"""
     
     def __init__(self, citation_tracker: CitationTracker | None = None):
+        """Create the hallucination-prevention component over the given citation tracker (or a new one), with an empty validation log."""
         self.citation_tracker = citation_tracker or CitationTracker()
         self.validation_log: list[dict] = []
     
@@ -441,6 +452,7 @@ class EnhancedHallucinationPrevention:
         return False
     
     def get_status(self) -> dict:
+        """Return hallucination-prevention status: citation-tracker status, validation-log count, and the five most recent validations."""
         return {
             "citation_tracker": self.citation_tracker.get_status(),
             "validation_log_count": len(self.validation_log),
@@ -456,6 +468,7 @@ class Phase2System:
     """Unified Phase 2: Parallel Execution + Web Access + Enhanced Hallucination Prevention"""
     
     def __init__(self, max_workers: int = 4):
+        """Assemble the Phase 2 system: parallel task executor, offline-first web access, and hallucination prevention."""
         self.executor = ParallelTaskExecutor(max_workers=max_workers)
         self.web_access = OfflineFirstWebAccess()
         self.hallucination_prevention = EnhancedHallucinationPrevention()
@@ -474,6 +487,7 @@ class Phase2System:
         return self.hallucination_prevention.validate_with_citations(output, knowledge)
     
     def get_status(self) -> dict:
+        """Return the combined Phase 2 status from the executor, web access, and hallucination-prevention components."""
         return {
             "parallel_executor": self.executor.get_all_status(),
             "web_access": self.web_access.get_status(),
@@ -481,6 +495,7 @@ class Phase2System:
         }
     
     def shutdown(self):
+        """Shut down the Phase 2 system by shutting down its thread-pool executor."""
         self.executor.shutdown()
 
 
@@ -488,6 +503,7 @@ class Phase2System:
 _phase2 = None
 
 def get_phase2_system() -> Phase2System:
+    """Return the module-level Phase 2 system singleton, creating it on first use."""
     global _phase2
     if _phase2 is None:
         _phase2 = Phase2System()

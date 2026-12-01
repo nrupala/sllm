@@ -57,6 +57,7 @@ class ConsciousnessStream:
     working_memory: list[str] = field(default_factory=list)
     
     def add_thought(self, thought: Thought):
+        """Add a thought to the stream; perception thoughts also become the current focus and enter working memory, which is capped at seven items."""
         self.thoughts.append(thought)
         
         if thought.thought_type == ThoughtType.PERCEPTION:
@@ -68,9 +69,11 @@ class ConsciousnessStream:
                 self.working_memory.pop(0)
     
     def get_recent(self, limit: int = 10) -> list[Thought]:
+        """Return the most recent thoughts, up to limit (default 10)."""
         return self.thoughts[-limit:]
     
     def get_by_type(self, thought_type: ThoughtType) -> list[Thought]:
+        """Return all thoughts of the given type."""
         return [t for t in self.thoughts if t.thought_type == thought_type]
 
 
@@ -78,6 +81,7 @@ class Metacognition:
     """Thinking about thinking - self-monitoring"""
     
     def __init__(self):
+        """Create metacognition with no recorded thought processes, strategy attempt counts, or effectiveness scores."""
         self.thought_processes: list[dict] = []
         self.strategies_tried: dict[str, int] = {}
         self.effectiveness_scores: dict[str, float] = {}
@@ -114,6 +118,7 @@ class SelfReflection:
     """Self-examination capabilities"""
     
     def __init__(self):
+        """Create self-reflection with an empty reflection history."""
         self.reflection_history: list[dict] = []
     
     def reflect_on_action(self, action: str, outcome: str, context: dict) -> dict:
@@ -159,6 +164,7 @@ class EmotionalIntelligence:
     """Emotional response system"""
     
     def __init__(self):
+        """Create emotional intelligence starting in the CURIOUS state with an empty state history."""
         self.current_state = EmotionalState.CURIOUS
         self.state_history: list[dict] = []
     
@@ -193,6 +199,7 @@ class EmotionalIntelligence:
         return self.current_state
     
     def get_state(self) -> EmotionalState:
+        """Return the current emotional state."""
         return self.current_state
     
     def get_emotional_guidance(self) -> str:
@@ -214,6 +221,7 @@ class SentientThinking:
     """Unified sentient thinking system"""
     
     def __init__(self):
+        """Assemble sentient thinking from its consciousness stream, metacognition, self-reflection, and emotional intelligence, with an empty self-model."""
         self.stream = ConsciousnessStream()
         self.metacognition = Metacognition()
         self.reflection = SelfReflection()
@@ -323,6 +331,7 @@ class SentientThinking:
 _sentient_thinking = None
 
 def get_sentient_thinking() -> SentientThinking:
+    """Return the module-level sentient-thinking singleton, creating it on first use."""
     global _sentient_thinking
     if _sentient_thinking is None:
         _sentient_thinking = SentientThinking()

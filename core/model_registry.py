@@ -14,6 +14,7 @@ class ModelRegistry:
     """Central registry of all available models"""
     
     def __init__(self):
+        """Create the model registry by loading the local-model list and the cloud-provider definitions."""
         self.local_models = self._load_local_models()
         self.cloud_providers = self._load_cloud_providers()
     
@@ -178,6 +179,7 @@ class ModelRegistry:
 _registry = None
 
 def get_registry() -> ModelRegistry:
+    """Return the module-level model registry singleton, creating it on first use."""
     global _registry
     if _registry is None:
         _registry = ModelRegistry()

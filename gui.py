@@ -80,6 +80,7 @@ HTML = """<!DOCTYPE html>
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
+        """Handle GUI GET requests: /execute echoes the submitted task with CLI guidance, /files lists a project folder, / serves the HTML page, and other paths fall back to static file serving."""
         if self.path.startswith('/execute'):
             import urllib.parse
             task = urllib.parse.parse_qs(self.path[9:]).get('task', [''])[0]
@@ -108,6 +109,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def start_gui(port=8080):
+    """Start the simple GUI server on the given port (default 8080), open it in a browser, and serve until stopped."""
     os.chdir('D:/sl/projects/sllm')
     with socketserver.TCPServer(("", port), Handler) as httpd:
         print(f"\n🌐 GUI available at: http://localhost:{port}")

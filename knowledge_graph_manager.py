@@ -134,6 +134,7 @@ class KnowledgeSegregator:
     """Segregates knowledge into separate stores"""
     
     def __init__(self):
+        """Create a knowledge classifier with empty stores for bugs, patterns, solutions, concepts, API knowledge, and general items."""
         self.stores = {
             "bugs": [],
             "patterns": [],
@@ -622,6 +623,7 @@ class KnowledgeSplitter:
     """Splits knowledge for context window management"""
     
     def __init__(self, max_tokens_per_chunk: int = 1500):
+        """Create a knowledge splitter that chunks text at the given maximum tokens per chunk (default 1500)."""
         self.max_tokens = max_tokens_per_chunk
     
     @staticmethod
@@ -686,6 +688,7 @@ class FluidKnowledgeGraph:
     """Main knowledge graph with fluid intelligence"""
     
     def __init__(self, memory_dir: str = "D:/sl/projects/sllm/memory"):
+        """Assemble the knowledge graph manager over memory_dir: its classifier, contextualizer, segregator, amalgamator, and splitter, its insights/episodes/binary store paths, and ensure its files exist."""
         self.memory_dir = Path(memory_dir)
         self.insights_file = self.memory_dir / "insights.jsonl"
         self.episodes_file = self.memory_dir / "episodes.jsonl"
@@ -702,6 +705,7 @@ class FluidKnowledgeGraph:
         self._ensure_files()
     
     def _ensure_files(self):
+        """Create the memory directory and the empty insights and episodes JSONL files if they do not exist."""
         self.memory_dir.mkdir(parents=True, exist_ok=True)
         for f in [self.insights_file, self.episodes_file]:
             if not f.exists():
@@ -925,6 +929,7 @@ class FluidKnowledgeGraph:
         return [r["insight"] for r in top_results]
     
     def _count_insights(self) -> int:
+        """Return the number of non-empty insight lines in the insights file, or 0 if it cannot be read."""
         try:
             with open(self.insights_file, "r") as f:
                 return sum(1 for line in f if line.strip())
@@ -932,6 +937,7 @@ class FluidKnowledgeGraph:
             return 0
     
     def _get_category_counts(self) -> dict:
+        """Return insight counts grouped by category (default 'general'), or an empty dict if the insights file cannot be read."""
         try:
             with open(self.insights_file, "r") as f:
                 insights = [json.loads(line) for line in f if line.strip()]

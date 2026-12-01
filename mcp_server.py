@@ -59,6 +59,7 @@ class MCPRequest:
     params: dict | None = None
     
     def __post_init__(self):
+        """Dataclass post-init: default the request params to an empty dict when not supplied."""
         if self.params is None:
             self.params = {}
 
@@ -205,6 +206,7 @@ class PlaywrightBrowser:
     """Playwright browser automation for MCP"""
     
     def __init__(self):
+        """Create the browser-automation helper with Playwright, browser, and context unset and no open pages."""
         self.playwright = None
         self.browser: Any = None
         self.context = None
@@ -290,6 +292,7 @@ class SLLMMCPServer:
     """MCP Server for SL-LLM"""
     
     def __init__(self, with_playwright: bool = False):
+        """Create the SL-LLM MCP server: optional Playwright support, fluid knowledge graph, default LLM client, and the default tool set."""
         self.with_playwright = with_playwright
         self.browser: Any = None
         self.kgm = FluidKnowledgeGraph()
@@ -487,6 +490,7 @@ async def handle_stdio(server: SLLMMCPServer):
 
 
 def main():
+    """MCP server entry point: parse --playwright and --port, start the server over HTTP when MCP_TRANSPORT=http or over stdio otherwise, and shut it down on exit."""
     parser = argparse.ArgumentParser(description="SL-LLM MCP Server")
     parser.add_argument("--playwright", action="store_true", help="Enable Playwright browser automation")
     parser.add_argument("--port", type=int, default=8931, help="Port for HTTP transport")

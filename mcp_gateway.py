@@ -13,11 +13,13 @@ logger = logging.getLogger(__name__)
 class MCPTool:
     """Represents an MCP tool"""
     def __init__(self, name: str, description: str, input_schema: dict):
+        """Create an MCP tool definition from its name, description, and JSON input schema."""
         self.name = name
         self.description = description
         self.input_schema = input_schema
     
     def to_dict(self) -> dict:
+        """Serialize the MCP tool definition to a dict with name, description, and inputSchema."""
         return {
             "name": self.name,
             "description": self.description,
@@ -32,6 +34,7 @@ class MCPGateway:
     """
     
     def __init__(self):
+        """Create the MCP gateway with no tools, then register all built-in tools."""
         self.tools: dict[str, MCPTool] = {}
         self._register_all_tools()
     
@@ -311,6 +314,7 @@ class MCPGatewayServer:
     """HTTP server for MCP Gateway"""
     
     def __init__(self, gateway: MCPGateway):
+        """Create the MCP gateway handler bound to the given gateway."""
         self.gateway = gateway
     
     def get_routes(self):
@@ -344,6 +348,7 @@ class MCPGatewayServer:
 _mcp_gateway = None
 
 def get_mcp_gateway() -> MCPGateway:
+    """Return the module-level MCP gateway singleton, creating it on first use."""
     global _mcp_gateway
     if _mcp_gateway is None:
         _mcp_gateway = MCPGateway()

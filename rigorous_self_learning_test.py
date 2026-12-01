@@ -16,6 +16,7 @@ Path(BASE).mkdir(parents=True, exist_ok=True)
 
 
 def log_step(phase, message, data=None):
+    """Record a timestamped test-step entry in the results list and print it, with optional data truncated for display."""
     entry = {
         "timestamp": datetime.now(UTC).isoformat(),
         "phase": phase,
@@ -29,6 +30,7 @@ def log_step(phase, message, data=None):
 
 
 def run_test():
+    """Run the rigorous self-learning test end to end: generate deliberately buggy code, execute it to witness the division-by-zero error, reflect, fix, verify both cases, save the learning and a checkpoint, and return the outcome summary."""
     print("=" * 70)
     print("SL-LLM RIGOROUS SELF-LEARNING TEST")
     print("Code -> Execute -> WITNESS ERROR -> Reflect -> Fix -> Verify")
@@ -228,6 +230,7 @@ Add proper division by zero handling."""
 
 
 def save_results(result):
+    """Write the rigorous test outcome and all logged steps to a JSON results file beside the test and return the result."""
     json_path = f"{BASE}/rigorous_self_learning_test.json"
     with open(json_path, "w") as f:
         json.dump({

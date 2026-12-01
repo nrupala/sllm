@@ -30,6 +30,7 @@ class PersistentMemoryManager:
     }
     
     def __init__(self, base_dir: str = "D:/sl/projects/sllm"):
+        """Create a persistent memory manager rooted at base_dir, setting up the memory, backup, and sync directories and the state file path."""
         self.base_dir = Path(base_dir)
         self.memory_dir = self.base_dir / "memory"
         self.backup_dir = self.memory_dir / "backups"
@@ -42,6 +43,7 @@ class PersistentMemoryManager:
         self.load_count = 0
     
     def _ensure_dirs(self):
+        """Create the memory, backup, and sync directories if they do not already exist."""
         self.memory_dir.mkdir(parents=True, exist_ok=True)
         self.backup_dir.mkdir(parents=True, exist_ok=True)
         self.sync_dir.mkdir(parents=True, exist_ok=True)
@@ -108,6 +110,7 @@ class PersistentMemoryManager:
         }
     
     def get_status(self) -> dict:
+        """Return persistence status: save/load counts, last save time, which state files exist, and how many backups are stored."""
         return {
             "save_count": self.save_count,
             "load_count": self.load_count,
@@ -125,6 +128,7 @@ class CrossInstanceSync:
     """Sync Knowledge Graph across multiple SL-LLM instances"""
     
     def __init__(self, sync_dir: str = "D:/sl/projects/sllm/memory/sync"):
+        """Create a cross-instance sync helper for the given sync directory (created if needed), with a short random instance id and an empty sync log."""
         self.sync_dir = Path(sync_dir)
         self.sync_dir.mkdir(parents=True, exist_ok=True)
         self.instance_id = str(uuid.uuid4())[:8]
@@ -192,6 +196,7 @@ class CrossInstanceSync:
         return sorted(exports, key=lambda x: x.get("exported_at", ""), reverse=True)
     
     def get_sync_status(self) -> dict:
+        """Return sync status: instance id, sync directory, number of exported state files available, log size, and the five most recent sync events."""
         return {
             "instance_id": self.instance_id,
             "sync_dir": str(self.sync_dir),
@@ -223,6 +228,7 @@ class StrategicPlanner:
     """Long-term strategic planning with persistent goal tracking"""
     
     def __init__(self, state_file: str = "D:/sl/projects/sllm/memory/strategic_plan.json"):
+        """Create a strategic planner persisting to the given state file, with no goals and an empty plan history, then load any saved plan."""
         self.state_file = Path(state_file)
         self.goals: dict[str, StrategicGoal] = {}
         self.plan_history: list[dict] = []
@@ -386,6 +392,7 @@ class Phase1System:
     """Unified Phase 1: Persistent Memory + Cross-Instance Sync + Strategic Planning"""
     
     def __init__(self, base_dir: str = "D:/sl/projects/sllm"):
+        """Create the Phase 1 system combining the persistence manager, cross-instance sync, and strategic planner under base_dir."""
         self.persistence = PersistentMemoryManager(base_dir)
         self.sync = CrossInstanceSync(f"{base_dir}/memory/sync")
         self.planner = StrategicPlanner(f"{base_dir}/memory/strategic_plan.json")
@@ -429,6 +436,7 @@ class Phase1System:
         }
     
     def get_status(self) -> dict:
+        """Return the combined Phase 1 status from the persistence, sync, and strategic-planning components."""
         return {
             "persistence": self.persistence.get_status(),
             "sync": self.sync.get_sync_status(),
@@ -440,6 +448,7 @@ class Phase1System:
 _phase1 = None
 
 def get_phase1_system() -> Phase1System:
+    """Return the module-level Phase 1 system singleton, creating it on first use."""
     global _phase1
     if _phase1 is None:
         _phase1 = Phase1System()
